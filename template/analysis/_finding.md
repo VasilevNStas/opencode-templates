@@ -2,9 +2,10 @@
 type: finding
 title: "<short title>"
 description: "<one-line>"
-severity: high | medium | low
-status: open
-generated: { by: human:<id>, at: <YYYY-MM-DD> }
+status: draft
+x-okf-bundle-severity: high | medium | low
+x-okf-bundle-state: open
+generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
 tags: [finding, area]
 ---
 

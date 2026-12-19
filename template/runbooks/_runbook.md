@@ -2,10 +2,10 @@
 type: runbook
 title: "<scenario>"
 description: "<one-line summary of when to use this runbook>"
-severity: P0 | P1 | P2
-last-tested: <YYYY-MM-DD>
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
 status: draft
+x-okf-bundle-severity: P0 | P1 | P2
+x-okf-bundle-last-tested: 2026-09-22
+generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
 tags: [runbook, area]
 ---
 

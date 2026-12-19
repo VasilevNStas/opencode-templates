@@ -88,7 +88,7 @@ git pull
 git checkout -b <issue-number>
 ```
 
-Имя ветки — номер issue. `123`, `#123`, `feature/123` — зависит от вашей branch discipline (см. `~/.config/opencode/AGENTS.md`).
+Имя ветки — номер issue. `123`, `#123`, `feature/123` — зависит от вашей branch discipline (см. глобальные инструкции вашего агента, например `~/.config/opencode/AGENTS.md`).
 #### Шаг 4: создать PROJECT_SUMMARY
 
 Из шаблона в `_templates.md`:
@@ -96,11 +96,12 @@ git checkout -b <issue-number>
 ```markdown
 ---
 type: project-summary
-issue: "#123"
+x-okf-bundle-issue: "#123"
 title: "Add JSON parser"
 status: draft
+x-okf-bundle-state: in-progress
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [feature, parser]
 ---
@@ -135,11 +136,12 @@ tags: [feature, parser]
 ````markdown
 ---
 type: playbook
-issue: "#123"
+x-okf-bundle-issue: "#123"
 title: "Add JSON parser"
 status: draft
+x-okf-bundle-state: in-progress
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [feature, parser]
 ---
@@ -268,7 +270,7 @@ Use Enumerator::Lazy
 - `Files Changed` — что затронуто;
 - `Key Discoveries` — что узнали;
 
-**Статус:** `draft` → `in-progress`
+**Статус:** `status: draft`; этап работы — `x-okf-bundle-state: in-progress`
 ### 11.5 End
 
 #### Шаг 1: финализировать PROJECT_SUMMARY
@@ -278,7 +280,7 @@ Use Enumerator::Lazy
 - `Verification` — все чекбоксы отмечены;
 - `Files Changed` — актуален;
 - `Key Discoveries` — записаны;
-- `status: completed;`
+- `x-okf-bundle-state: completed;`
 
 ```markdown
 ## Verification
@@ -294,9 +296,10 @@ Use Enumerator::Lazy
 ```markdown
 ---
 type: pr
-issue: "#123"
+x-okf-bundle-issue: "#123"
 title: "Add streaming mode to JSON parser"
-status: ready-for-review
+status: draft
+x-okf-bundle-state: ready-for-review
 ---
 
 ## Description
@@ -402,7 +405,7 @@ mv .opencode/pr/PR_123.md .opencode/archive/
 **Next:** Move to #124 (caching)
 ---
 
-**Статус:** `merged`
+**Этап:** `x-okf-bundle-state: merged`
 
 **Next:** следующая issue
 ```
@@ -1016,7 +1019,7 @@ Created `StreamReader` with `Enumerator::Lazy`. Added 5 tests.
 
 **Что делать:**
 - **Записать в WORK_LOG** как обычно
-- **Статус:** `research` или `exploration`
+- **Тип сессии:** `research` или `exploration`
 - **Не создавать** PROJECT_SUMMARY — это не работа над issue
 
 **Пример:**
@@ -2258,8 +2261,9 @@ Found 3 issues:
 type: finding
 title: "Eval on user input in Session"
 description: "Direct eval on params allows RCE"
-severity: high
-status: todo
+status: draft
+x-okf-bundle-severity: high
+x-okf-bundle-state: open
 generated:
   by: human:<id>
   at: 2026-09-22T00:00:00Z
@@ -3170,7 +3174,7 @@ Part III — Workflows — завершён. Мы разобрали шесть 
 ### 16.22 Что дальше
 
 В **[Part IV— Operations](../textbook_ru/guide_ru_part_IV.md)** — эксплуатация bundle:
-- Установка через `init-opencode`.
+- Установка через `init-okf`.
 - Обновление.
 - Расширение bundle (новые файлы, типы).
 - Anti-patterns (общие).

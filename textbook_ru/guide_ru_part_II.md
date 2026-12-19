@@ -70,8 +70,8 @@ title: "<org>/<repo>"
 description: "<one-line description>"
 resource: "<repo-url>"
 generated:
-  by: <actor-name>
-  at: <YYYY-MM-DDTHH:MM:SSZ>
+  by: human:<id>
+  at: 2026-09-21T10:30:00Z
 tags: [<language>, <type>]
 ---
 ```
@@ -82,7 +82,7 @@ tags: [<language>, <type>]
 
 **Почему `resource`:** это ссылка на канонический источник. Полезно, если bundle уедет из проекта — можно будет вернуться к первоисточнику.
 
-**Почему `generated`:** агент по нему понимает актуальность. Где `by` — это идентификатор того, кто создал файл (например, `human:<your-name>` или `agent:<model-name>`), а `at` — дата в формате ISO 8601 с указанием часового пояса. Если файл не менялся год — возможно, устарел.
+**Почему `generated`:** агент по нему понимает актуальность. `by` — идентификатор создателя: `human:<id>`, `team:<id>`, `process:<id>` или `<producer>/<version>` (например `reference_agent/gemini-2.5-pro`); `agent:<model-name>` — не OKF-схема. `at` — RFC 3339 date-time с offset (`2026-09-21T10:30:00Z`) или date-only. Если файл не менялся год — возможно, устарел.
 
 **Почему `tags`:** для фильтрации. Если у вас несколько проектов, можно искать «все Ruby-gem'ы».
 
@@ -168,6 +168,7 @@ Every issue follows the same lifecycle. Active files live in `.opencode/`
 - **Пути** (`issue/`, `playbook/`, `pr/`) — агент должен знать, **куда** что класть;
 - **Стадии** (Start/During/End) — когда что создавать;
 - **Ссылка на `_templates.md`** — где детали;
+
 ### 5.8 Reference files table
 
 ```markdown
@@ -241,7 +242,7 @@ title: "acme/json-parser"
 description: "A fast JSON parser for Ruby"
 resource: "https://github.com/acme/json-parser"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [ruby, gem, parser]
 ---
@@ -388,6 +389,7 @@ All shared workflow rules are inherited from
 `AGENTS.md` — точка входа. Теперь разберём файлы, **куда** он направляет. В следующей главе — три файла onboarding: `_setup.md`, `_concepts.md`, `_glossary.md`.
 
 ---
+
 ## Глава 6. Введение в: `_setup`, `_concepts`, `_glossary`
 
 ### 6.1 Почему три файла в одной главе
@@ -405,6 +407,7 @@ All shared workflow rules are inherited from
 ### 6.2 `_setup.md` — getting started (приступаем к работе)
 
 #### Зачем
+
 Отвечает на один вопрос: **«Как поднять проект локально с нуля?»**
 Сценарий: чистый клон → рабочий dev-стенд.
 
@@ -413,6 +416,7 @@ All shared workflow rules are inherited from
 - **Новому разработчику** — первый день в проекте
 - **Агенту** — когда проект не запускается и надо понять, чего не хватает
 - **Вам через полгода** — когда вернётесь к проекту и забудете, какую версию Ruby ставить
+
 #### Границы
 
 **Что `_setup.md` делает:**
@@ -432,6 +436,7 @@ All shared workflow rules are inherited from
 
 **Главное правило:** `_setup.md` — **только про local**. Всё про staging и prod — в `_env.md`.
 Если `_setup.md` начнёт описывать prod, он превратится в свалку и разъедется с `_env.md`. Границы — единственное, что спасает от деградации.
+
 #### Анатомия
 
 ````markdown
@@ -440,12 +445,13 @@ type: setup
 title: "Local Setup"
 description: "How to get the project running locally from scratch"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [setup, onboarding, dev-env]
 ---
 
 # Local Setup
+
 Scenario: fresh clone → working dev environment
 For non-local environments, see [_env.md](_env.md)
 For commands after setup, see [_commands.md](_commands.md)
@@ -466,6 +472,7 @@ bundle install
 ```
 
 ## 2. Configuration
+
 Local secrets live in `.env` — see [_security.md](_security.md)
 
 | Env var        | Purpose               | Default | Required |
@@ -502,6 +509,7 @@ bundle exec rubocop
 ```
 
 If something fails, see [_troubleshooting.md](_troubleshooting.md)
+
 ## First-day reading order
 
 1. [AGENTS.md](AGENTS.md) — what this project is
@@ -526,6 +534,7 @@ If something fails, see [_troubleshooting.md](_troubleshooting.md)
 **First-day reading order.** Новичок, закончив `setup`, не знает, что читать дальше. Здесь — рекомендуемый порядок.
 
 **Ссылка на `_troubleshooting.md`.** Если verify упал — идём туда. Замыкает логику.
+
 #### Частые ошибки
 
 **Ошибка 1: смешивание local и staging/prod.** Самая частая. Результат — `_setup.md` и `_env.md`дублируют друг друга и разъезжаются. Правило: **в `_setup.md` — только то, что делается на вашей машине**.
@@ -539,6 +548,7 @@ If something fails, see [_troubleshooting.md](_troubleshooting.md)
 **Ошибка 5: разные окружения в одном блоке кода.** OSX и Linux — либо отдельные блоки, либо сноски.
 
 **Ошибка 6: нет ссылок на `_troubleshooting.md`.** Если verify упал, читатель не знает, куда идти.
+
 #### Варианты для разных типов проектов
 
 | Тип               | Что варьируется                                               |
@@ -551,20 +561,26 @@ If something fails, see [_troubleshooting.md](_troubleshooting.md)
 ### 6.3 `_concepts.md` — architecture
 
 #### Зачем
+
 Отвечает на вопрос: **«Как устроен проект внутри?»**
 
 Сценарии:
+
 - Перед изменением кода — понять, куда вписаться
 - При баге — понять, какие компоненты задействованы
 - При оценке влияния — какие части затронет правка
 - При онбординге — второй шаг после setup
+
 #### Границы
+
 **Что `_concepts.md` делает:**
+
 - Overview архитектуры
 - Key components
 - Data flow
 - Паттерны, deployment, error handling, testing
-- 
+-
+
 **Что НЕ делает:**
 
 | Не его задача        | Где это         |
@@ -577,6 +593,7 @@ If something fails, see [_troubleshooting.md](_troubleshooting.md)
 | Решения «почему так» | `_decisions.md` |
 
 **Ключевое:** `_concepts.md` описывает **что**, а не **почему**. Почему выбрана такая архитектура — в `_decisions.md` (ADR). Здесь — сухая карта.
+
 #### Анатомия
 
 ```markdown
@@ -585,7 +602,7 @@ type: architecture
 title: "acme/json-parser — Architecture"
 description: "Lexer-parser-renderer pipeline with streaming support"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [architecture, ruby]
 ---
@@ -660,6 +677,7 @@ text
 **Configuration** — как настраивается. Env vars, DSL, config files.
 
 **Testing strategy** — **стратегия**: что и зачем. Не тактика. Фреймворк и команды — в `_codestyle.md`.
+
 #### Частые ошибки
 
 **Ошибка 1: слишком много компонентов** → Больше 7 — это `_files.md`. В `_concepts.md` — только верхний уровень.
@@ -673,6 +691,7 @@ text
 **Ошибка 5: Deployment смешан с release** → Deployment — «как запускается». Release — «как выпускается новая версия», это разные вещи.
 
 **Ошибка 6: тесты описаны дважды** → Здесь — стратегия. В `_codestyle.md` — фреймворк и команды.
+
 #### Варианты для разных типов проектов
 
 | Тип     | Особенности                                                                     |
@@ -688,12 +707,15 @@ text
 
 Отвечает на вопрос: **«Что означает этот термин?»**
 Сценарии:
+
 - Читаешь код, встретил `HoC` — не знаешь, что это.
 - В issue упомянули «crawler» — непонятно, компонент это или роль.
 - Новый человек встречает жаргон — теряется.
+
 #### Границы
 
 **Что `_glossary.md` делает:**
+
 - Доменные термины проекта
 - Аббревиатуры
 - Синонимы
@@ -709,6 +731,7 @@ text
 **Ключевой принцип:** только **доменные** термины, специфичные для проекта. `HTTP`, `JSON`, `API`— не сюда. Они ищутся в Google за 5 секунд.
 
 **Правило:** если термин ищется в Google за 5 секунд — не включайте.😔😔
+
 #### Анатомия
 
 ```markdown
@@ -717,7 +740,7 @@ type: glossary
 title: "Glossary"
 description: "Domain-specific terms, abbreviations, and internal jargon"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [glossary, domain]
 ---
@@ -728,6 +751,7 @@ Domain terms specific to this project. Not a technical dictionary — for
 general concepts (HTTP, JSON, Ruby), use official docs.
 
 ## Terms
+
 <!-- prettier-ignore -->
 | Term   |  Definition                    | Where it appears                   |
 | ------ | ------------------------------ | ---------------------------------- |
@@ -766,6 +790,7 @@ Same entity is called differently in different contexts.
 **Synonyms — если реально есть** → Если в коде `User`, в UI «клиент», в API `customer` — фиксируйте. Иначе никто не поймёт, что это одно и то же.
 
 **Canonical — одно имя на проект** → Все альтернативы в таблице. Канонический — обычно тот, что в коде.
+
 #### Частые ошибки
 
 **Ошибка 1: общеизвестные термины** →`HTTP`, `JSON`, `API` — не надо.
@@ -776,14 +801,15 @@ Same entity is called differently in different contexts.
 **Ошибка 6: аббревиатуры в Terms** `HoC` в Terms, а не в Abbreviations. Разделяйте.
 **Ошибка 7: Synonyms без Canonical** → Перечислили синонимы, но не указали, какой канонический.
 **Ошибка 8: определения устарели** Термин поменял значение — глоссарий не обновлён.
+
 ### 6.5 Как они связаны
 
 ```markdown
 _setup.md ─────→ _concepts.md ─────→ _glossary.md
-   │                  │                    │
-   │                  │                    │
-   ▼                  ▼                    ▼
-"как запустить"   "как устроено"    "что значит"
+│ │ │
+│ │ │
+▼ ▼ ▼
+"как запустить" "как устроено" "что значит"
 ```
 
 Три последовательных шага. Не параллельных — **именно последовательных**.
@@ -795,15 +821,15 @@ _setup.md ─────→ _concepts.md ─────→ _glossary.md
 **Связи с другими файлами:**
 
 ```markdown
-_setup.md ─────→ _env.md            (non-local environments)
-_setup.md ─────→ _security.md       (secrets rules)
+_setup.md ─────→ _env.md (non-local environments)
+_setup.md ─────→ _security.md (secrets rules)
 _setup.md ─────→ _troubleshooting.md (if verify fails)
-_concepts.md ──→ _decisions.md      (why — ADR)
-_concepts.md ──→ _files.md          (where files live)
-_concepts.md ──→ _release.md        (how releases work)
-_concepts.md ──→ _api.md            (public API)
-_glossary.md ──→ _concepts.md       (term → component)
-_glossary.md ──→ _files.md          (term → file)
+_concepts.md ──→ _decisions.md (why — ADR)
+_concepts.md ──→ _files.md (where files live)
+_concepts.md ──→ _release.md (how releases work)
+_concepts.md ──→ _api.md (public API)
+_glossary.md ──→ _concepts.md (term → component)
+_glossary.md ──→ _files.md (term → file)
 ```
 
 ### 6.6 First-day reading order
@@ -820,6 +846,7 @@ _glossary.md ──→ _files.md          (term → file)
 `_glossary.md` не в списке — его читают **по мере необходимости**, когда встречают незнакомый термин.
 
 Этот порядок зафиксирован в `_setup.md` (секция First-day reading order). Почему именно так:
+
 - **AGENTS.md** — сначала понять, о чём вообще речь
 - **`_setup.md`** — потом поднять проект, без рабочего окружения остальное бессмысленно
 - **`_concepts.md`** — потом понять архитектуру
@@ -828,6 +855,7 @@ _glossary.md ──→ _files.md          (term → file)
 - **`_files.md`** — потом разобраться, где что лежит
 
 `_glossary.md` — не в линейном порядке. Это **справочник**, а не учебник.
+
 ### 6.7 Частые ошибки (все три файла)
 
 **Ошибка 1: `_setup.md` смешан с `_env.md`** Local и staging/prod в одном файле — рассинхрон.
@@ -837,6 +865,7 @@ _glossary.md ──→ _files.md          (term → file)
 **Ошибка 5: слишком длинные** `_setup.md` — 100 строк норма. 300 — уже руководство. `_concepts.md` — 80 строк норма. `_glossary.md` — 40 строк норма.
 **Ошибка 6: `generated` не обновляется** Файлы устаревают.
 **Ошибка 7: ссылки на несуществующие файлы** Проверяйте.
+
 ### 6.8 Упражнение
 
 Возьмите свой проект. Ответьте на вопросы:
@@ -846,9 +875,11 @@ _glossary.md ──→ _files.md          (term → file)
 3. **Есть ли в проекте жаргон**, который вы объясняете каждому новому человеку? Если да — этому место в `_glossary.md`.
 4. **Все три файла обновлены за последние 3 месяца?** Если нет — проверьте `generated.at`.
 5. **Ссылки между файлами работают?** Кликните по каждой.
+
 ### 6.9 Что дальше
 
 Мы разобрали три файла onboarding. В следующей главе — **daily work**: `_templates`, `_worklog`, `_backlog`, `_decisions`, `_codestyle`, `_commands`. Это шесть файлов, которые вы используете каждый день.
+
 ## Глава 7. Ежедневная работа: `_templates`, `_worklog`, `_backlog`, `_decisions`, `_codestyle`, `_commands`
 
 ### 7.1 Почему шесть файлов в одной главе
@@ -864,6 +895,7 @@ _glossary.md ──→ _files.md          (term → file)
 
 Это не onboarding (один раз) и не diagnostics (когда что-то сломалось). Это **ежедневный рабочий цикл**.
 Порядок разбора — по логике issue lifecycle: как начинается работа, как ведётся, как завершается.
+
 ### 7.2 `_templates.md` — issue and PR forms
 
 #### Зачем
@@ -871,11 +903,13 @@ _glossary.md ──→ _files.md          (term → file)
 Отвечает на вопрос: **«В каком формате оформлять работу над issue?»**
 
 Сценарии:
+
 - Начинаете новую issue — берёте шаблон `PROJECT_SUMMARY` и `PLAYBOOK`
 - Пишете PR — берёте шаблон описания
 - Завершаете issue — знаете, куда перемещать файлы
 
 `_templates.md` — **каталог форм**, а не инструкция по процессу. Процесс — в `AGENTS.md` (секция Issue workflow).
+
 #### Границы
 
 | Не его задача        | Где это                            |
@@ -892,6 +926,7 @@ _glossary.md ──→ _files.md          (term → file)
 | --------------------------------------- | ------------------------------ |
 | **Карта**: какие файлы, в каком порядке | **Формы**: что писать в каждом |
 | «Создай `issue/PROJECT_SUMMARY_123.md`» | «Вот что должно быть внутри»   |
+
 #### Три шаблона
 
 `_templates.md` содержит три формы:
@@ -901,16 +936,18 @@ _glossary.md ──→ _files.md          (term → file)
 3. **PR description** — описание pull request;
 
 Плюс секцию **Lifecycle** — краткое напоминание, куда что класть
+
 #### Анатомия PROJECT_SUMMARY
 
 ```markdown
 ---
 type: project-summary
-issue: "#123"
+x-okf-bundle-issue: "#123"
 title: "Add JSON parser"
-status: draft | in-progress | completed
+status: draft
+x-okf-bundle-state: in-progress
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [feature, parser]
 ---
@@ -952,6 +989,7 @@ What was learned, insights worth remembering
 
 - [1] [Issue #123](url)
 ```
+
 Разберём ключевые решения.
 
 **Frontmatter с `issue: "#123"`** `#` в YAML — комментарий, поэтому номер в кавычках. Это типичная ошибка.
@@ -960,16 +998,18 @@ What was learned, insights worth remembering
 **`Key Discoveries`** — что узнали в процессе. Не «что сделали» (Solution), а «какие знания приобрели». Через полгода эти заметки сэкономят время. Также — материал для `_decisions.md`.
 **`Verification` — чекбоксы** `- [ ]` рендерится как checkbox. Визуально показывает статус. GitHub тоже поддерживает.
 **`Files Changed` дублирует `git diff`** Да, но с пояснениями. `git diff` показывает **что**, но не **зачем**.
+
 #### Анатомия PLAYBOOK
 
 ````markdown
 ---
 type: playbook
-issue: "#123"
+x-okf-bundle-issue: "#123"
 title: "Add JSON parser"
-status: draft | in-progress | completed
+status: draft
+x-okf-bundle-state: in-progress
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [feature, parser]
 ---
@@ -1011,6 +1051,7 @@ bundle exec rake benchmark
 
 - [1] [Design doc](url)
 ````
+
 **`Context` ≠ `Problem`** → Context — «почему такой подход». Problem (в PROJECT_SUMMARY) — «что болит». Разные углы.
 
 **`Strategy` — 3–7 шагов** → Больше — вы декомпозируете задачу, а не описываете стратегию.
@@ -1020,14 +1061,16 @@ bundle exec rake benchmark
 **`Known Pitfalls` — самая ценная секция** → Если её нет — вы либо не думали о рисках, либо не знаете проект
 
 **`Verification Commands`** — команды для проверки **этой задачи**. Не общие (они в `_commands.md`), а специфичные.
+
 #### Анатомия PR description
 
 ```markdown
 ---
 type: pr
-issue: "#123"
+x-okf-bundle-issue: "#123"
 title: "Add JSON parser"
-status: draft | ready-for-review | in-review | merged
+status: draft
+x-okf-bundle-state: in-review
 ---
 
 ## Description
@@ -1104,6 +1147,7 @@ What to check especially carefully
 Отвечает на вопрос: **«Что мы делали в прошлой сессии?»**
 
 Это **мета-файл**: инструкция для `WORK_LOG.md`, которого в шаблоне ещё нет — он создаётся при первой сессии.
+
 #### `_worklog.md` vs `WORK_LOG.md`
 
 | `_worklog.md`              | `WORK_LOG.md`                   |
@@ -1119,6 +1163,7 @@ What to check especially carefully
 ## 2026-09-21
 
 ### Session 47 — Add streaming mode
+
 <!-- prettier-ignore -->
 | #   | What             | Files                    | Status | Complexity  |
 | --- | ---------------- | ------------------------ | ------ | ----------- |
@@ -1143,6 +1188,7 @@ What to check especially carefully
 - **`---`** — разделитель;
 
 **Три обязательные секции:** Decision, Problem, Next. Даже если пишете `—`, оставляйте секцию — она напоминает, что нужно подумать.
+
 #### Trivial sessions
 
 Для мелких сессий таблица избыточна. Упрощённый формат:
@@ -1158,7 +1204,9 @@ Fixed typo in README.
 ```
 
 Без таблицы, просто параграф.
+
 #### Правила
+
 Из `_worklog.md`:
 
 > - **Newest first** Insert new entries right after the intro, before  
@@ -1175,6 +1223,7 @@ Fixed typo in README.
 **Правило «Newest first»** — самое важное. Нарушение = каша. Вставка идёт **после intro, перед первым `## <date>`**. Не в конец файла.
 
 **Правило «Link, don't duplicate»** — против разъезда. Если что-то дублируется — ставьте ссылку.
+
 #### Частые ошибки
 
 **Ошибка 1: `cat >> WORK_LOG.md`** Добавляет в **конец**. Правило — «newest first». Нужно вставлять после intro.
@@ -1188,12 +1237,14 @@ Fixed typo in README.
 **Ошибка 5: значимые решения только в WORK_LOG** Если решение архитектурное — оно в `_decisions.md`. В WORK_LOG — короткая ссылка.
 
 **Ошибка 6: WORK_LOG в git** Это локальный файл. `.gitignore` внутри `.opencode/` должен его содержать.
+
 ### 7.4 `_backlog.md` — future work (будущая работа)
 
 #### Зачем
 
 Отвечает на вопрос: **«Что делать дальше?»**
 Это **inbox** для будущих задач. Не GitHub Issues — они для подтверждённых. Backlog — для черновиков.
+
 #### Ключевой нюанс: backlog ≠ GitHub Issues
 
 | `_backlog.md`    | GitHub Issues        |
@@ -1209,15 +1260,18 @@ Fixed typo in README.
 ```markdown
 Идея → backlog (черновик) → [решение делать] → GitHub Issue → работа
 ```
+
 Backlog — **буфер** между «пришло в голову» и «официально взял в работу».
+
 #### Анатомия
+
 ```markdown
 ---
 type: backlog
 title: "Backlog — Future Work"
 description: "Planned and unplanned work items, ideas, and tech debt"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [backlog, planning]
 ---
@@ -1239,6 +1293,7 @@ cheap to delete. Promote items to real issues when you decide to act.
 | P3       | Idea / tech debt / nice-to-have   |
 
 ## Items
+
 <!-- prettier-ignore -->
 | ID    |Priority| Item               | Issue | Blocked by | Next action     |
 | ----- | ------ | ------------------ | ----- | ---------- | --------------- |
@@ -1251,6 +1306,7 @@ cheap to delete. Promote items to real issues when you decide to act.
 - What if we used GraphQL instead of REST?
 
 ## Tech debt
+
 <!-- prettier-ignore -->
 | Item                 | Why it hurts                          |Effort|Priority|
 | -------------------- | ------------------------------------- | -- | -------- |
@@ -1260,6 +1316,7 @@ cheap to delete. Promote items to real issues when you decide to act.
 
 - [1] [Project board](url)
 ```
+
 #### Три секции
 
 **Priorities** — расшифровка P0–P3. P0 = «горит». Если у вас 5 P0-задач — приоритезация сломана.
@@ -1278,6 +1335,7 @@ cheap to delete. Promote items to real issues when you decide to act.
 **Ideas** — сырые идеи без приоритета. Список, не таблица. Приоритет пока не нужен.
 
 **Tech debt** — отдельная категория. У него своя метрика: насколько больно. `Why it hurts` — самая важная колонка.
+
 #### Частые ошибки
 
 **Ошибка 1: дублирование с GitHub Issues** → Если задача уже там — удалите из backlog.
@@ -1297,9 +1355,11 @@ cheap to delete. Promote items to real issues when you decide to act.
 ### 7.5 `_decisions.md` — ADR log
 
 #### Зачем
+
 Отвечает на вопрос: **«Почему система устроена именно так?»**
 
 Это **журнал архитектурных решений (ADR)**
+
 #### Ключевой принцип: иммутабельность
 
 Принятое ADR **не редактируется**. Если устарело — создаётся новое, а старое помечается `superseded by ADR-XXX`.
@@ -1307,27 +1367,32 @@ cheap to delete. Promote items to real issues when you decide to act.
 **Почему:** если можно редактировать старые ADR, история теряется. Через год никто не поймёт, почему решение менялось.
 
 **Аналогия:** git-коммиты. Вы не редактируете старые — вы делаете новые.
+
 #### Что попадает в ADR
 
 **Значимые решения**, влияющие на:
+
 - Архитектуру
 - Публичный API
 - Процесс разработки
 
 **НЕ попадают:**
+
 - Мелкие решения в рамках сессии (→ `WORK_LOG.md`)
 - Баг-фиксы
 - Рефакторинг без изменения поведения
 
 **Правило:** если решение повлияет на других через полгода — ADR. Если «локальное решение в сессии» — WORK_LOG.
+
 #### Анатомия
+
 ```markdown
 ---
 type: decision-log
 title: "Architecture Decision Records"
 description: "Chronological log of significant decisions and rationale"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [adr, architecture, decisions]
 ---
@@ -1389,6 +1454,7 @@ transactional data.
 
 ---
 ```
+
 #### Ключевые секции
 
 **Index** — сводная таблица. При 5+ ADR без него невозможно ориентироваться. Anchor-ссылки: `#adr-003-title`. GitHub создаёт их автоматически из заголовков.
@@ -1399,6 +1465,7 @@ transactional data.
 **Alternatives considered** — что отвергли и **почему**. Без «почему» — бесполезно.
 **Consequences** — **обязательно** Positive, Negative, Follow-up. Если Negative пустой — плохо искали. Решений без минусов не бывает.
 **Follow-up → `_backlog.md`.** ADR порождает задачи.
+
 #### Триггеры для ADR
 
 - Выбор технологии (БД, фреймворк)
@@ -1407,6 +1474,7 @@ transactional data.
 - Отказ от технологии/паттерна
 - Структурное изменение (monolith → microservices)
 - Изменение схемы данных (breaking changes)
+
 #### Частые ошибки
 
 **Ошибка 1: пихать сюда всё** «Использовал `each` вместо `map`» — не ADR
@@ -1415,10 +1483,13 @@ transactional data.
 **Ошибка 4: Alternatives без объяснения** «Отвергли Cassandra» без причины — бесполезно
 **Ошибка 5: нет Index** При 5+ ADR невозможно ориентироваться
 **Ошибка 6: ADR описывает состояние, а не решение** «Мы используем PostgreSQL» — факт. «Выбрали PostgreSQL вместо MongoDB, потому что...» — ADR.
+
 ### 7.6 `_codestyle.md` — code conventions
 
 #### Зачем
+
 Отвечает на вопрос: **«Как писать код в этом проекте?»**
+
 #### Две тонкие границы
 
 **Граница 1: `_codestyle.md` vs `_commands.md`**
@@ -1435,6 +1506,7 @@ transactional data.
 - `_codestyle.md` — **тактика**: фреймворк, как запустить один тест, паттерны.
 
 **Правило:** «почему и что» — в concepts, «чем и как» — в codestyle
+
 #### Анатомия
 
 ````markdown
@@ -1443,7 +1515,7 @@ type: codestyle
 title: "Code Style Conventions"
 description: "SPDX headers, linting, language conventions, testing setup"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [codestyle, ruby]
 ---
@@ -1493,6 +1565,7 @@ Testing **strategy** — see `_concepts.md`
 - [1] [Ruby Style Guide](url)
 - [2] [RuboCop config](.rubocop.yml)
 ````
+
 #### Ключевые решения
 
 **SPDX — только на source code.** Markdown, YAML, JSON — exempt. Иначе SPDX-комментарий сломает frontmatter.
@@ -1504,6 +1577,7 @@ Testing **strategy** — see `_concepts.md`
 **Testing — тактика.** Framework, команды (all/single), паттерны. Стратегия — не здесь.
 
 **Single test обязателен.** Без него разработка замедляется.
+
 #### Частые ошибки
 
 **Ошибка 1: «SPDX required on ALL files».** Буквально. `Markdown/YAML` с frontmatter ломаются.
@@ -1512,12 +1586,16 @@ Testing **strategy** — see `_concepts.md`
 **Ошибка 4: правила, которые линтер уже проверяет.** Не пишите их.
 **Ошибка 5: нет команды для одного теста.** Критично.
 **Ошибка 6: SPDX без соответствия License в AGENTS.md.** Баг.
+
 ### 7.7 `_commands.md` — command cheat sheet
 
 #### Зачем
+
 Отвечает на вопрос: **«Какую команду запустить прямо сейчас?»**
 Это **шпаргалка**, не обучение, читается за 10 секунд
+
 #### Границы
+
 **Граница 1: `_commands.md` vs `_setup.md`**
 
 | `_setup.md`          | `_commands.md`           |
@@ -1529,6 +1607,7 @@ Testing **strategy** — see `_concepts.md`
 **Граница 2: `_commands.md` vs `_ci.md`**
 `_commands.md` — общие команды
 `_ci.md` — команды для воспроизведения CI-проверок локально
+
 #### Анатомия
 
 ````markdown
@@ -1537,7 +1616,7 @@ type: commands
 title: "Quick Commands"
 description: "Build, test, run, and utility command reference"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [commands, reference]
 ---
@@ -1590,6 +1669,7 @@ git checkout -b <issue-number>
 
 - [1] [Project contributing guide](url)
 ````
+
 #### Ключевые решения
 
 **Copy-paste ready** → Команды можно скопировать без редактирования. Единственное исключение — `<issue-number>`.
@@ -1601,6 +1681,7 @@ git checkout -b <issue-number>
 **Никаких HoC** Это мнение, не универсально. Если используете — добавьте локально.
 
 **Секции удаляются, если не нужны** → Для gem'а нет Database, для doc'а нет Build.
+
 #### Частые ошибки
 
 **Ошибка 1: дублирование `_setup.md`** → «Шаг 1, шаг 2, шаг 3» — это setup.
@@ -1608,6 +1689,7 @@ git checkout -b <issue-number>
 **Ошибка 3: нет single test** Критично.
 **Ошибка 4: команды без комментариев** → Неочевидные команды — с пояснением.
 **Ошибка 5: устаревшие команды** Проект перешёл с `rake` на `make` — `_commands.md` не знает.
+
 ### 7.8 Как они связаны
 
 ```markdown
@@ -1617,22 +1699,23 @@ git checkout -b <issue-number>
         ▼                     ▼                     ▼
       Start                 During                 End
         │                     │                     │
-   _templates            _worklog              _templates
-   (SUMMARY,             (session)             (PR)
-    PLAYBOOK)                │
-        │                    ├─→ _decisions     ─→ archive/
-        │                    │   (significant)
-        │                    ├─→ _backlog
-        │                    │   (Next → task)
-        │                    │
-        └────────────────────┴───→ _codestyle
-                                    (writing code)
-                                         │
-                                         ▼
-                                    _commands
-                                    (run/test/lint)
 
+_templates _worklog _templates
+(SUMMARY, (session) (PR)
+PLAYBOOK) │
+│ ├─→ _decisions ─→ archive/
+│ │ (significant)
+│ ├─→ _backlog
+│ │ (Next → task)
+│ │
+└────────────────────┴───→ _codestyle
+(writing code)
+│
+▼
+_commands
+(run/test/lint)
 ```
+
 Ключевые связи:
 
 - **`_worklog.md` → `_decisions.md`**: значимые решения из сессии
@@ -1652,6 +1735,7 @@ git checkout -b <issue-number>
 **Ошибка 5: cross-links не работают** → Ссылки на несуществующие файлы. Проверяйте.
 **Ошибка 6: файлы не растут** → `_troubleshooting.md` пополняется после каждой проблемы. `_backlog.md` — после каждой идеи. Если файл не растёт — вы им не пользуетесь.
 **Ошибка 7: файлы растут бесконтрольно** → `_decisions.md` с 100+ ADR — пора чистить. `_backlog.md` с 50+ пунктами — свалка.
+
 ### 7.10 Упражнение
 
 Возьмите свой проект. Пройдитесь по шести файлам:
@@ -1664,9 +1748,11 @@ git checkout -b <issue-number>
 6. **`_commands.md`** — все команды работают? Copy-paste ready?
 
 Для каждого файла: **«Если я не пользуюсь этим файлом — он мне нужен?»** Если нет — удалите. Пустой файл хуже отсутствующего.
+
 ### 7.11 Что дальше
 
 В следующей главе — **diagnostics**: `_ci.md`, `_troubleshooting.md`, `runbooks/`. Это файлы, которые читаются, когда что-то сломалось.
+
 ## Глава 8. Диагностики: `_ci`, `_troubleshooting`, `runbooks/`
 
 ### 8.1 Почему три файла в одной главе
@@ -1682,11 +1768,11 @@ git checkout -b <issue-number>
 **Спектр диагностики:**
 
 ```markdown
-локально  →  CI  →  prod
-  │           │       │
-  │           │       └─ runbooks/       (P0, on-call, под давлением)
-  │           └───────── _ci.md          (P2, разработчик, спокойно)
-  └───────────────────── _troubleshooting.md (P3, разработчик, спокойно)
+локально → CI → prod
+│ │ │
+│ │ └─ runbooks/ (P0, on-call, под давлением)
+│ └───────── _ci.md (P2, разработчик, спокойно)
+└───────────────────── _troubleshooting.md (P3, разработчик, спокойно)
 ```
 
 Слева направо:
@@ -1695,6 +1781,7 @@ git checkout -b <issue-number>
 - **Растёт срочность**
 - **Меняется аудитория**: от разработчика к on-call
 - **Меняется стиль**: от «поищи похожий симптом» к «следуй пошаговой процедуре»
+
 ### 8.2 Три границы
 
 **Граница 1: `_troubleshooting.md` vs `_ci.md`**
@@ -1731,12 +1818,15 @@ git checkout -b <issue-number>
 | Пишет любой разработчик            | Пишет тот, кто разбирал инцидент |
 
 Тест: «Серьёзность P0?» Да → runbook. Нет → troubleshooting.
+
 ### 8.3 `_ci.md` — CI diagnostics
 
 #### Зачем
+
 Отвечает на вопрос: **«CI упал — почему и что делать?»**
 
 `_ci.md` — инструмент **диагностики**, не документация платформы. Как `_troubleshooting.md`, но для CI.
+
 #### Анатомия
 
 ````markdown
@@ -1745,7 +1835,7 @@ type: ci
 title: "CI Workflows"
 description: "CI workflow reference and common failure patterns"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [ci, workflows]
 ---
@@ -1767,11 +1857,11 @@ Diagnostics for CI failures. For local problems, see
 
 ## Common failures
 
-| Failure   | Likely cause     | Fix                                |
-| ------------ | ----------- | ------------------- |
-|`Lint: 3 offenses` | Style violations    | `bundle exec rubocop -a`   |
-|`Could not find 'bundler'`| CI cache stale| Clear cache in CI settings  |
-|`Timeout: job exceeded 60 min`|Slow test or infinite loop|Reproduce locally with `--timeout` |
+| Failure                        | Likely cause               | Fix                                |
+| ------------------------------ | -------------------------- | ---------------------------------- |
+| `Lint: 3 offenses`             | Style violations           | `bundle exec rubocop -a`           |
+| `Could not find 'bundler'`     | CI cache stale             | Clear cache in CI settings         |
+| `Timeout: job exceeded 60 min` | Slow test or infinite loop | Reproduce locally with `--timeout` |
 
 ## Local reproduction
 
@@ -1797,6 +1887,7 @@ Faster: run individual commands from `Workflows` above.
 - [1] [CI platform documentation](url)
 - [2] [Repository workflow files](url)
 ````
+
 #### Ключевые решения
 
 **`title: "CI Workflows"`, не «CI/CD»** Внутри — только CI. CD (deploy) — в `_env.md` и runbooks.
@@ -1810,6 +1901,7 @@ Faster: run individual commands from `Workflows` above.
 **Секция «When CI passes locally but fails remotely»** Самая частая боль. Пять проверок покрывают 95% случаев.
 
 **Правило «All workflows must pass»** Gate для PR. Связь с `_templates.md` (PR checklist).
+
 #### Частые ошибки
 
 **Ошибка 1: дублирование YAML.** Копирование `.github/workflows/*.yml` в `_ci.md`. Не надо — YAML источник правды.
@@ -1817,10 +1909,13 @@ Faster: run individual commands from `Workflows` above.
 **Ошибка 3: слишком общие `Failures`.** «Tests failed» без конкретики. Уточняйте.
 **Ошибка 4: смешивание с `runbooks/`.** «Прод упал» — не здесь.
 **Ошибка 5: не обновляется после изменения workflows.** Через месяц описывает то, чего нет.
+
 ### 8.4 `_troubleshooting.md` — local problems
 
 #### Зачем
+
 Отвечает на вопрос: **«Проект не работает локально — что делать?»**
+
 #### Ключевой принцип: симптом-first
 
 Люди приходят **с симптомом**, а не с диагнозом.
@@ -1829,6 +1924,7 @@ Faster: run individual commands from `Workflows` above.
 - Хорошо: «`Address already in use`» → «Причина: порт занят. Фикс: kill»
 
 В `_troubleshooting.md` секции называются **симптомами**, потому что именно их ищет человек. Причина — внутри секции.
+
 #### Особенность: файл растёт
 
 В отличие от `_concepts.md` (пишется один раз), `_troubleshooting.md` **обогащается** после каждой решённой проблемы.
@@ -1836,6 +1932,7 @@ Faster: run individual commands from `Workflows` above.
 **Правило:** решил проблему — добавь её сюда. Если проблема заняла больше 10 минут — она заслуживает записи.
 
 Число **10 минут** — не догма, но полезный ориентир. Меньше — не стоит записи. Больше — заслуживает.
+
 #### Анатомия
 
 ````markdown
@@ -1844,7 +1941,7 @@ type: troubleshooting
 title: "Troubleshooting"
 description: "Local (non-CI) problems and their fixes"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [troubleshooting, dev-env]
 ---
@@ -1859,11 +1956,11 @@ problem, add it here. Future you will thank present you
 
 ## Quick index
 
-| Symptom  | Section                 |
-| ------------------------- | ------------------- |
-| `Address already in use`|[Port already in use](#port-already-in-use)   |
-| `database does not exist`|[Database errors](#database-errors)       |
-| `bundle install` fails |[Dependency install fails](#dependency-install-fails) |
+| Symptom                   | Section                                               |
+| ------------------------- | ----------------------------------------------------- |
+| `Address already in use`  | [Port already in use](#port-already-in-use)           |
+| `database does not exist` | [Database errors](#database-errors)                   |
+| `bundle install` fails    | [Dependency install fails](#dependency-install-fails) |
 
 ---
 
@@ -1916,6 +2013,7 @@ If still fails, check `.env` — `DATABASE_URL` might be wrong
 3. Search the project issue tracker
 4. **After solving — add the fix here**
 ````
+
 #### Ключевые решения
 
 **Quick index** — таблица симптомов в начале. При 5+ секциях обязателен. Симптом в первой колонке, потому что пользователь ищет **по симптому**.
@@ -1931,6 +2029,7 @@ If still fails, check `.env` — `DATABASE_URL` might be wrong
 **Секция «Still stuck?»** — для случая «ничего не помогло». Четыре шага: `_setup.md` → `_ci.md` → issue tracker → **записать решение**.
 
 **Правило 10 минут** — в вводной, жирным. Без него файл не растёт.
+
 #### Частые ошибки
 
 **Ошибка 1: секции по причине, а не по симптому** «Проблемы с портами» вместо `Address already in use`.
@@ -1941,17 +2040,21 @@ If still fails, check `.env` — `DATABASE_URL` might be wrong
 **Ошибка 6: записано слишком много** «Исправил опечатку» не заслуживает записи.
 **Ошибка 7: смешано с `_ci.md`** «CI упал с ошибкой X» — не здесь.
 **Ошибка 8: устаревшие решения** Если фикс больше не работает — обновите или удалите.
+
 ### 8.5 `runbooks/` — incident response
 
 #### Зачем
+
 Отвечает на вопрос: **«Прод упал — что делать?»**
 
 Runbook — процедура реагирования на конкретный инцидент. Не «что делать, если что-то не работает», а «что делать, если прод упал с ошибкой X».
+
 #### Ключевой принцип: под давлением
 
 Автор runbook должен представить: **человек в 3 часа ночи, разбуженный алертом, с трудом соображает**.
 
 Все решения — из этого состояния:
+
 - Нумерованные шаги, а не абзацы
 - Копипастные команды, а не «используйте что-то вроде»
 - Проверки после каждого шага
@@ -1959,13 +2062,14 @@ Runbook — процедура реагирования на конкретны�
 - Кого звать
 
 **Правило:** если шаг требует «подумать» — он сформулирован плохо
+
 #### Структура директории
 
 ```markdown
 runbooks/
-├── index.md              ← индекс
-├── _runbook.md           ← шаблон
-├── db-failover.md        ← конкретные процедуры
+├── index.md ← индекс
+├── _runbook.md ← шаблон
+├── db-failover.md ← конкретные процедуры
 ├── rollback-release.md
 └── rotate-api-key.md
 
@@ -1973,16 +2077,6 @@ runbooks/
 ```
 
 ```markdown
----
-type: runbook-index
-title: "Runbooks"
-description: "Incident response procedures"
-generated:
-  by: human:<your-name>
-  at: 2026-09-21T10:30:00Z
-tags: [runbooks, index, incidents]
----
-
 # Runbooks
 
 Step-by-step procedures for production and infrastructure incidents
@@ -1992,11 +2086,11 @@ below, open it, follow the steps in order
 
 ## Index
 
-| Scenario         | Runbook              | Severity | Last tested |
-| ---------------- | ----------------------- | -------- | ----------- |
-| DB failover      | [db-failover.md](db-failover.md)   | P0   | 2026-09-15  |
-| Rollback release | [rollback-release.md](rollback-release.md)|P0|2026-09-01  |
-| Rotate API key   | [rotate-api-key.md](rotate-api-key.md) | P1 | 2026-08-20  |
+| Scenario         | Runbook                                    | Severity | Last tested |
+| ---------------- | ------------------------------------------ | -------- | ----------- |
+| DB failover      | [db-failover.md](db-failover.md)           | P0       | 2026-09-15  |
+| Rollback release | [rollback-release.md](rollback-release.md) | P0       | 2026-09-01  |
+| Rotate API key   | [rotate-api-key.md](rotate-api-key.md)     | P1       | 2026-08-20  |
 
 ## Creating a new runbook
 
@@ -2009,6 +2103,7 @@ below, open it, follow the steps in order
 **Режим тревоги** Строка `**If you're in the middle of an incident:**` — жирная, прямое обращение. В момент инцидента человек не читает вводные абзацы. Он должен сразу знать: «вот сюда, вот так».
 
 **Колонка `Last tested`** — критична. Runbooks устаревают. «Не тестировали год» — красный флаг. Правило: раз в квартал — тестовый прогон в staging.
+
 #### `runbooks/_runbook.md`
 
 ````markdown
@@ -2016,10 +2111,11 @@ below, open it, follow the steps in order
 type: runbook
 title: "<scenario>"
 description: "<one-line summary of when to use this runbook>"
-severity: P0 | P1 | P2
-last-tested: <YYYY-MM-DD>
+status: draft
+x-okf-bundle-severity: P0
+x-okf-bundle-last-tested: 2026-09-21
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [runbook, area]
 ---
@@ -2098,14 +2194,17 @@ tags: [runbook, area]
 **`Rollback`** — как откатить. Если процедура не помогла или ухудшила — вернуться в исходное состояние.
 
 **`Post-incident`** — обязательная секция. Инцидент — источник знаний. Без post-incident runbook не улучшается.
+
 #### Когда создавать runbook
 
 Три триггера:
+
 1. **Произошёл инцидент** Решили — записали процедуру. **Обязательно**
 2. **Планируется операция** Миграция, релиз, ротация ключа. Пишем **до** операции.
 3. **Есть регулярная процедура** Бэкап, restore, failover. Пишем один раз.
 
 **Правило:** если операция требует больше двух шагов и её выполняют вручную — это runbook.
+
 #### Частые ошибки
 
 **Ошибка 1: runbook в свободной форме** Абзацы вместо шагов
@@ -2117,6 +2216,7 @@ tags: [runbook, area]
 **Ошибка 7: смешано с `_troubleshooting.md`** «Порт занят» — не runbook
 **Ошибка 8: runbook слишком длинный** 500 строк, нечитаемо под давлением, дробите
 **Ошибка 9: нет конкретных контактов** `<contact>` — плейсхолдер, не заменён
+
 ### 8.6 Как они связаны
 
 ```text
@@ -2156,6 +2256,7 @@ tags: [runbook, area]
 - `_ci.md` → `runbooks/`: если CI деплоит в prod и там инцидент
 - `runbooks/` → `_decisions.md`: post-incident ADR
 - `runbooks/` → `_backlog.md`: follow-up tasks
+
 ### 8.7 Что общего у трёх файлов
 
 Несмотря на различия, три файла разделяют **общие принципы**:
@@ -2180,6 +2281,7 @@ tags: [runbook, area]
 **Ошибка 6: устаревают** Инфра меняется, файлы нет
 **Ошибка 7: не тестируются** Особенно runbooks
 **Ошибка 8: смешение аудиторий** Runbook пишется для on-call. Если он непонятен on-call — плохой runbook
+
 ### 8.9 Упражнение
 
 Возьмите свой проект. Пройдитесь по трём файлам:
@@ -2189,9 +2291,11 @@ tags: [runbook, area]
 3. **`runbooks/`** — какие инциденты были за последний год? Для каждого есть runbook? Какой runbook самый важный — начните с него.
 
 **Тест:** покажите `_troubleshooting.md` коллеге. Спросите: «Если у тебя проблема X, найдёшь ли ты решение за минуту?»
+
 ### 8.10 Что дальше
 
 В следующей главе — **navigation & safety**: `_files.md`, `_env.md`, `_security.md`, `analysis/`, `_meta.md`. Это файлы для ориентации и защиты.
+
 ## Глава 9. Навигация и безопасность: `_files`, `_env`, `_security`, `analysis/`, `_meta`
 
 ### 9.1 Почему пять файлов в одной главе
@@ -2222,7 +2326,9 @@ tags: [runbook, area]
 ### 9.2 `_files.md` — file map
 
 #### Зачем
+
 Отвечает на вопрос: **«Где искать X и какой файл менять для Y?»**
+
 #### Ключевой принцип: curated, не полный
 
 `_files.md` — это **карта верхнего уровня**, не телефонная книга. Полный список файлов всегда можно получить:
@@ -2261,7 +2367,7 @@ type: files
 title: "Key Files Map"
 description: "Navigation guide to the codebase — what lives where"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [files, navigation]
 ---
@@ -2280,11 +2386,11 @@ Curated map, not an exhaustive listing. For the full list, use
 
 ## Core modules
 
-| File              | Purpose                  | When to touch         |
-| ----------------- | ------------------------ | --------------------- |
-| `lib/json/lexer.rb`  | Tokenizes input          | New token types       |
-| `lib/json/parser.rb`   | Builds AST               | Grammar changes       |
-| `lib/json/renderer.rb`  | AST → JSON               | Output format changes |
+| File                        | Purpose                  | When to touch         |
+| --------------------------- | ------------------------ | --------------------- |
+| `lib/json/lexer.rb`         | Tokenizes input          | New token types       |
+| `lib/json/parser.rb`        | Builds AST               | Grammar changes       |
+| `lib/json/renderer.rb`      | AST → JSON               | Output format changes |
 | `lib/json/stream_reader.rb` | Incremental file reading | Buffer tuning         |
 
 ## Configuration
@@ -2332,10 +2438,13 @@ Curated map, not an exhaustive listing. For the full list, use
 **Ошибка 6: все тесты по списку** 50 тестовых файлов. Не надо — указывайте структуру
 **Ошибка 7: generated файлы** `dist/bundle.js` — там нет логики
 **Ошибка 8: имена классов/методов в описании** `_files.md` не описывает содержимое, только роль
+
 ### 9.3 `_env.md` — environment map
 
 #### Зачем
+
 Отвечает на вопросы: «Какой URL у staging?», «Кто владелец prod-базы?», «Как задеплоить в staging?»
+
 #### Ключевой принцип: карта, не руководство
 
 `_env.md` — **карта окружений**. Говорит **что где**, но не **как устроено** (это `_concepts.md`) и не **как локально настроить** (это `_setup.md`).
@@ -2351,12 +2460,15 @@ Curated map, not an exhaustive listing. For the full list, use
 | `localhost:3000`           | `staging.example.com`   |
 
 **Граница 2: `_env.md` vs `_security.md`**
+
 - `_env.md` — **что** где развёрнуто
 - `_security.md` — **как** обращаться с секретами
 
 **Граница 3: `_env.md` vs `runbooks/`**
+
 - `_env.md` — **что где находится**
 - `runbooks/` — **что делать** при инциденте
+
 #### Анатомия
 
 ```markdown
@@ -2365,7 +2477,7 @@ type: env
 title: "Environments"
 description: "Map of deployment environments — URLs, ownership, access"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [env, infrastructure]
 ---
@@ -2400,6 +2512,7 @@ handling, see `_security.md`
 | Prod        | On-call only. Request via `#access`, approval from @lead |
 
 ## Deploy
+
 <!-- prettier-ignore -->
 | Environment  | How to deploy        | Trigger                    |
 | ------------ | -------------------- | -------------------------- |
@@ -2414,6 +2527,7 @@ handling, see `_security.md`
 - **Never** share prod credentials — see `_security.md`
 - **Always** announce changes in `#prod-changes` before running
 ```
+
 #### Ключевые решения
 
 **`Non-local environments`** в вводной — сразу определяет область
@@ -2429,12 +2543,14 @@ handling, see `_security.md`
 **Deploy — workflow + триггер** Детали — в `runbooks/` или `_release.md`
 
 **Prod restrictions — 4 правила**
+
 - **Never modify prod data directly**;
 - **Never deploy outside the process**;
 - **Never share prod credentials**;
 - **Always announce changes;**
 
 Это **самая важная секция**. Без неё прод уязвим.
+
 #### Частые ошибки
 
 **Ошибка 1: дублирование `_setup.md`** «Как установить Ruby» — не здесь
@@ -2445,6 +2561,7 @@ handling, see `_security.md`
 **Ошибка 6: нет Owner** Непонятно, к кому идти
 **Ошибка 7: Access без конкретики** «Обратитесь к команде» — не инструкция
 **Ошибка 8: Prod restrictions общие** «Будьте осторожны» — не правило
+
 ### 9.4 `_security.md` — secrets & safety
 
 #### Зачем
@@ -2474,7 +2591,7 @@ type: security
 title: "Security & Secrets"
 description: "How secrets are handled and what must never be committed"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [security, secrets]
 ---
@@ -2490,6 +2607,7 @@ tags: [security, secrets]
 - Files with secrets are listed in `.gitignore` and `.git/info/exclude`
 
 ## Where secrets live
+
 <!-- prettier-ignore -->
 | Environment   | Source                 | How to get            |
 | ------------- | ---------------------- | --------------------- |
@@ -2532,9 +2650,11 @@ repository root if present
 - [1] [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
 - [2] [GitHub: removing sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
 ```
+
 #### Ключевые решения
 
 **Hard rules — 5 правил** Четыре с «Never», одно про источник
+
 - **Never commit** — самое частое нарушение;
 - **Never log** — логи утекают (Sentry, Datadog);
 - **Never paste** — Slack тоже публичное;
@@ -2546,11 +2666,13 @@ repository root if present
 **Белый список + красный список** Первый разрешает, второй запрещает, оба нужны
 
 **If a secret leaked — 4 шага**
+
 - **Порядок критичен.** Первый шаг — **revoke**, не «удалить коммит»;
 - **`Do not try to hide with git rebase`** — самая частая ошибка, история уже утекла;
 - **`runbooks/`** — полная процедура;
 
 **Reporting vulnerabilities — два канала** Внутренний + публичный (`SECURITY.md`)
+
 #### Частые ошибки
 
 **Ошибка 1: секреты в `_security.md`** Абсурдно, но встречается
@@ -2560,11 +2682,13 @@ repository root if present
 **Ошибка 5: `.env.example` с реальными ключами**
 **Ошибка 6: нет контакта для уязвимостей** `<security contact>` — плейсхолдер
 **Ошибка 7: слишком много правил** 50 пунктов никто не прочитает
+
 ### 9.5 `analysis/` — analysis findings
 
 #### Зачем
 
 Отвечает на вопрос: **«Что мы узнали при глубоком анализе проекта?»**
+
 #### Отличие от других файлов
 
 `analysis/` — **архив находок**, а не журнал работы или список задач
@@ -2575,6 +2699,7 @@ repository root if present
 | Отчёт         | Задача          | Обоснование     | Хронология     |
 
 **Связь:** finding → задача в `_backlog.md` → работа → решение в `_decisions.md`
+
 #### Структура
 
 ```text
@@ -2585,19 +2710,10 @@ analysis/
 ├── F-002-n-plus-one.md
 └── ...
 ```
+
 #### `analysis/index.md`
 
 ```markdown
----
-type: analysis-index
-title: "Analysis Results"
-description: "Index of analysis findings for this project"
-generated:
-  by: human:<your-name>
-  at: 2026-09-21T10:30:00Z
-tags: [analysis, index]
----
-
 # Analysis
 
 Results of deep analysis: findings, risks, refactoring ideas
@@ -2626,10 +2742,11 @@ on one, create an entry in `_backlog.md`
 type: finding
 title: "<short title>"
 description: "<one-line>"
-severity: high | medium | low
-status: todo | in-progress | addressed | wontfix | duplicate
+status: draft
+x-okf-bundle-severity: high
+x-okf-bundle-state: open
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [finding, <area>]
 ---
@@ -2662,11 +2779,13 @@ tags: [finding, <area>]
 - ADR: ADR-<number>
 - Report: [<parent report>](./<file>.md)
 ```
+
 #### Ключевые решения
 
 **`analysis/` — не task list.** Явно прописано в `index.md`. Findings описывают **состояние**, не действие.
 
 **Severity vs Priority**
+
 - **Severity** — насколько серьёзна проблема (объективно);
 - **Priority** — когда её чинить (субъективно);
 
@@ -2680,8 +2799,9 @@ Finding может быть severity=high, но priority=P3
 
 **S/M/L — оценка усилий.** Не часы (фикция), а порядок величины
 
-**ID стабильные, не переиспользуются** `F-001`, `F-002`, ... Удалили F-003 — следующий 
+**ID стабильные, не переиспользуются** `F-001`, `F-002`, ... Удалили F-003 — следующий
 F-004
+
 #### Частые ошибки
 
 **Ошибка 1: finding без evidence** «Похоже, тут медленно» — не finding
@@ -2696,20 +2816,23 @@ F-004
 **Ошибка 10: дублирование с `_backlog.md`**
 **Ошибка 11: статус не обновляется**
 **Ошибка 12: нет `generated`**
+
 ### 9.6 `_meta.md` — bundle meta
 
 #### Зачем
 
 Отвечает на вопрос: **«Что это за `.opencode/`, откуда он взялся и как им пользоваться?»**
+
 #### Ключевое отличие от AGENTS.md
 
 | `AGENTS.md`              | `_meta.md`                |
 | ------------------------ | ------------------------- |
 | Про **проект**           | Про **bundle**            |
-| «Этот проект — Ruby gem» | «Этот bundle — OKF v0.2»  |
+| «Этот проект — Ruby gem» | «Этот bundle — OKF v0.3»  |
 | Уникален для проекта     | Одинаков во всех проектах |
 
 Тест: «Это про код проекта или про файлы `.opencode/`?» → код → `AGENTS.md`, файлы → `_meta.md`
+
 #### Анатомия
 
 ````markdown
@@ -2718,14 +2841,16 @@ type: meta
 title: "Bundle Meta"
 description: "What this .opencode/ bundle is and how to work with it"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [meta, okf]
 ---
 
 # Bundle Meta
 
-This `.opencode/` directory is an OKF bundle with extensions. It is
+# Bundle Meta
+
+This `.opencode/` directory is an OKF v0.3 bundle with extensions. It is
 **local only** — never committed to the project repository.
 
 ## What's here
@@ -2734,69 +2859,70 @@ This `.opencode/` directory is an OKF bundle with extensions. It is
 - **Reference files** — `_*.md`, lazy-loaded
 - **Dynamic artifacts** — `issue/`, `playbook/`, `pr/`, `analysis/`,
   `runbooks/`, `archive/`
+- **OKF log** — `log.md`, user-owned chronology
 - **Work log** — `WORK_LOG.md`, local only
 
 Full index: `index.md`
 
 ## Template version
 
-- **Version:** v0.1.0
-- **Installed:** 2026-09-15
-- **Last updated:** 2026-09-21
+- **Version:** 0.3.0
+- **Installed:** 2026-12-20
+- **Last updated:** 2026-12-20
 - **Source:** https://github.com/you/opencode-templates
   Version details also in `.template-version` (machine-readable)
 
 ## OKF base + extensions
 
-This bundle follows OKF v0.2 with the following extensions:
+This bundle follows OKF v0.3 with the following extensions:
 
-| Extension  | What we added          |
-| ---- | ------------------------------------- |
-| `AGENTS.md` as entry point | OKF uses `index.md`; we use `AGENTS.md`  |
-| `_*.md` naming                     | Prefix `_` marks reference files |
-| `WORK_LOG.md`  | Local work log, analogous to OKF's `log.md`          |
-| Subdirectories | `issue/`,`playbook/`,`pr/`, `analysis/`, `runbooks/`,`archive/` |
-| Custom `type` values | `project-context`, `setup`, `worklog`, etc.    |
-| Full spec: [OKF SPEC.md](url).     |
-| Local extract: `SPEC_REFERENCE.md` |
+| Extension                                                                                                       | What we added                                                   |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `AGENTS.md` as entry point                                                                                      | Project context entry point alongside the reserved `index.md`   |
+| `_*.md` naming                                                                                                  | Prefix `_` marks reference files                                |
+| `x-okf-bundle-*` keys                                                                                           | Namespaced state, severity, issue, last-tested, incident-date   |
+| `WORK_LOG.md`                                                                                                   | Local work log, separate from the OKF `log.md`                  |
+| `log.md`                                                                                                        | Valid user-owned OKF log (`## YYYY-MM-DD`, newest first)        |
+| Subdirectories                                                                                                  | `issue/`,`playbook/`,`pr/`, `analysis/`, `runbooks/`,`archive/` |
+| Custom `type` values                                                                                            | `project-context`, `setup`, `worklog`, etc.                     |
+| Full spec: [OKF v0.3 SPEC.md](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md) |
+| Local extract: `SPEC_REFERENCE.md`                                                                              |
 
 ## How to update
 
-If this bundle was installed via `init-opencode`:
+If this bundle was installed via `init-okf`:
 
 ```bash
-init-opencode --update <project-dir>
+init-okf --update <project-dir>
 ```
 
-- **Never overwritten:** `WORK_LOG.md`, `_decisions.md`, `_backlog.md`,  
-  `_concepts.md`, `_setup.md`, `analysis/*`, `runbooks/*`, `issue/*`,  
-  `playbook/*`, `pr/*`, `archive/*`
+- **Never overwritten (user-owned):** `WORK_LOG.md`, `_decisions.md`,
+  `_backlog.md`, `_concepts.md`, `log.md`
 
-- **Always overwritten:** `_codestyle.md`, `_ci.md`, `_commands.md`,  
-  `_files.md`, `_glossary.md`, `_security.md`, `_troubleshooting.md`,  
-  `_templates.md`, `AGENTS.md`, `index.md`, `log.md`, `_meta.md`
+- **Always overwritten (template-owned):** `AGENTS.md`, `index.md`,
+  `SPEC_REFERENCE.md`, `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`,
+  `_env.md`, `_files.md`, `_glossary.md`, `_meta.md`, `_performance.md`,
+  `_release.md`, `_security.md`, `_setup.md`, `_templates.md`, `_testing.md`,
+  `_troubleshooting.md`, `_worklog.md`, `analysis/index.md`,
+  `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`
 
 - **Diff preview:**
 
   ```bash
-  init-opencode --diff <project-dir>
+  init-okf --diff <project-dir>
   ```
 
 ## Rules
 
-- **Never commit** this directory
-
-- **Never put secrets** in any file here
-
+- **Never commit** this directory
+- **Never put secrets** in any file here
 - **Update `generated.at`** whenever you edit a file
+- **Use `x-okf-bundle-*`** for custom frontmatter keys
 
 ## References
 
-- [1] [OKF spec](https://url/)
-
-- [2] [Template repository](https://url/)
-
-- [3] [OpenCode docs](https://url/)
+- [1] [OKF v0.3 spec](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
+- [2] [Template repository](https://github.com/VasilevNStas/opencode-templates)
 ````
 
 #### Ключевые решения
@@ -2807,6 +2933,7 @@ init-opencode --update <project-dir>
 **`How to update` — три категории** Never / Always / Diff. Критично, чтобы `--update` не затирал пользовательские данные;
 **`Rules` — 3 правила** Never commit, never secrets, update `generated.at`;
 **`_meta.md` почти не меняется.** При первичной установке — заполняется. При обновлении — версия. В остальное время — статичен;
+
 #### Частые ошибки
 
 **Ошибка 1: дублирование с AGENTS.md** «Этот проект — Ruby gem» — это в AGENTS.md.
@@ -2864,6 +2991,7 @@ _env.md           analysis/        _meta.md
 **Принцип 4: находки — состояние, не задачи** `analysis/` описывает **что нашли**, не **что делать**
 
 **Принцип 5: мета — отдельно от контента** `_meta.md` — про bundle, не про проект
+
 ### 9.9 Частые ошибки (все пять)
 
 **Ошибка 1: смешение уровней** Файлы vs компоненты. Окружения vs setup. Bundle vs проект.
@@ -2872,6 +3000,7 @@ _env.md           analysis/        _meta.md
 **Ошибка 4: секреты в неправильном месте** В `_security.md`, `_env.md`, `_meta.md`.
 **Ошибка 5: нет границ** `_files.md` дублирует `_concepts.md`. `_env.md` дублирует `_setup.md`.
 **Ошибка 6: нет ссылок на связанные** `_security.md` без ссылки на `_env.md`. `analysis/` без ссылки на `_backlog.md`.
+
 ### 9.10 Упражнение
 
 Возьмите свой проект. Пройдитесь по пяти файлам:
@@ -2883,50 +3012,65 @@ _env.md           analysis/        _meta.md
 5. **`_meta.md`** — версия совпадает с `.template-version`? Список расширений актуален?
 
 **Тест:** покажите `_security.md` коллеге. Спросите: «Если ты случайно закоммитил токен — что делать?» Если ответ не совпадает с разделом «If a secret leaked» — перепишите.
+
 ## Глава 10. Польза: `index.md`, `log.md`, `SPEC_REFERENCE.md`, `.gitignore`, `.template-version`
 
 ### 10.1 Почему пять файлов в одной главе
 
-Эти пять файлов объединены одним признаком: **их никто не читает при обычной работе**
+Эти пять файлов объединены одним признаком: **их никто не читает при обычной работе**.
 
-- `index.md` — OKF-индекс, читается редко
-- `log.md` — указатель на логи
-- `SPEC_REFERENCE.md` — выдержка из OKF
-- `.gitignore` — защита от коммита
-- `.template-version` — машинные метаданные
+- `index.md` — OKF metadata bundle (root) + оглавление
+- `log.md` — OKF хронологический лог
+- `SPEC_REFERENCE.md` — выдержка из OKF v0.3
+- `.gitignore` — защита от коммита
+- `.template-version` — машинные метаданные
 
-Ни один из них не участвует в повседневном цикле «issue → работа → PR». Но **без них bundle неполный**:
+Ни один из них не участвует в повседневном цикле «issue → работа → PR». Но
+они делают bundle целостным:
 
-- Без `index.md` и `log.md` — не OKF-конформный
-- Без `SPEC_REFERENCE.md` — нет офлайн-доступа к спеке
-- Без `.gitignore` — риск утечки
-- Без `.template-version` — `init-opencode --update` не работает
+- `index.md` несёт `okf_version: "0.3"` и оглавление (recommended; при
+  отсутствии `index.md` bundle всё ещё конформен)
+- `log.md` хранит хронологию изменений bundle (опционален; наш шаблон
+  включает валидный лог, user-owned)
+- `SPEC_REFERENCE.md` даёт офлайн-доступ к спеке и нашим расширениям
+- `.gitignore` снижает риск утечки
+- `.template-version` использует `init-okf --update`
 
-Это **фундамент**, на котором стоят остальные файлы. Невидимый, но необходимый.
-### 10.2 `index.md` — OKF entry point
+Это **фундамент**, на котором стоят остальные файлы: невидимый, но полезный.
+
+### 10.2 `index.md` — OKF bundle metadata + оглавление
 
 #### Зачем
 
-`index.md` — **резервированное имя в OKF**. Это точка входа в bundle.
+`index.md` — **резервированное имя в OKF**. Он может быть на любом уровне:
 
-В чистом OKF `index.md` — оглавление директории. В нашем шаблоне его роль выполняет `AGENTS.md` (потому что OpenCode читает именно его). Но `index.md` всё равно нужен — для OKF-конформности и как формальная точка входа.
+- **bundle-root `index.md`** может иметь frontmatter с метаданными:
+  `okf_version: "0.3"` (строка в кавычках), `title`, `description`,
+  `license` (SPDX или путь к файлу лицензии); producer, перегенерирующий
+  root `index.md`, **обязан сохранить** существующий frontmatter (включая
+  неизвестные/`x-` ключи);
+- **subdirectory `index.md`** frontmatter **не имеет** — только оглавление
+  содержимого директории.
+
+В чистом OKF `index.md` — оглавление; в нашем шаблоне основной контекст
+проекта лежит в `AGENTS.md` (OpenCode читает его автоматически). Root
+`index.md` объявляет версию OKF и даёт оглавление bundle. Отсутствие
+`index.md` не нарушает конформность: reserved-файлы проверяются только когда
+присутствуют.
+
 #### Анатомия
 
 ```markdown
 ---
-type: index
+okf_version: "0.3"
 title: "Knowledge Bundle Index"
 description: "Entry point for the .opencode/ OKF bundle"
-generated:
-  by: human:<your-name>
-  at: 2026-09-21T10:30:00Z
-tags: [index, okf]
 ---
 
 # Index
 
 This directory is an OKF bundle. See `_meta.md` for what it is and how
-to work with it
+to work with it.
 
 ## Entry point
 
@@ -2951,226 +3095,415 @@ See the full list in `AGENTS.md` (section "Reference files")
 
 ## OKF spec
 
-- `SPEC_REFERENCE.md` — extract of OKF v0.2
+- `SPEC_REFERENCE.md` — extract of OKF v0.3
 
 ## Log
 
-- `log.md` — pointers to chronological records
+- `log.md` — chronological OKF log (`## YYYY-MM-DD`, newest first)
 ```
 
-**Длина — ~35 строк** Это **оглавление**, не энциклопедия
+Тело `index.md` состоит из секций; каждая секция — заголовок и bullet-список
+вида `* [Title](relative-url) - short description`. Записи SHOULD включать
+краткое описание концепта. Producer MAY генерировать `index.md`
+автоматически; consumer MAY синтезировать его при отсутствии.
+
 #### Ключевые решения
 
-**`type: index`** — из словаря. OKF-резервированное имя
-
-**Вводная строка `This directory is an OKF bundle.`** — что это
-**Ссылка на `_meta.md`** — для тех, кто хочет понять bundle глубже
-**Секция `Entry point`** — `AGENTS.md` как главный файл. Явно сказано «start here»
-**Секция `Reference files`** — не дублирует таблицу из `AGENTS.md`, а **ссылается** на неё. Это правило «link, don't duplicate»
-**Секция `Dynamic artifacts`** — шесть директорий. Каждая с описанием в одну фразу
-**Секция `Work log`** — `WORK_LOG.md`, локальный
-**Секция `OKF spec`** — ссылка на `SPEC_REFERENCE.md`
-**Секция `Log`** — ссылка на `log.md`
+- **`okf_version: "0.3"`** — рекомендованное объявление версии bundle.
+- **Frontmatter сохраняется при регенерации** — требование OKF v0.3: не
+  удаляйте пользовательские ключи (title, description, license, `x-*`).
+- **Subdirectory `index.md` без frontmatter** — иначе это нарушение
+  структуры reserved-файла.
+- **Вводная строка `This directory is an OKF bundle`** — что это.
+- **Ссылка на `_meta.md`** — для тех, кто хочет понять bundle глубже.
+- **Секции `Entry point`, `Reference files`, `Dynamic artifacts`, `Work log`,
+  `OKF spec`, `Log`** — навигация; не дублируют таблицу из `AGENTS.md`,
+  а ссылаются на неё (правило «link, don't duplicate»).
 
 #### Частые ошибки
 
-**Ошибка 1: дублирование `AGENTS.md`** Список reference files в `index.md` и `AGENTS.md` — рассинхрон неизбежен. Только ссылка.
-**Ошибка 2: `index.md` содержит контент** Это оглавление, не энциклопедия
-**Ошибка 3: нет `type: index`** Используйте резервированное значение
-**Ошибка 4: `index.md` слишком длинный** Больше 50 строк — вы что-то не то туда положили
-**Ошибка 5: нет ссылки на `_meta.md`** Читатель не поймёт, что за bundle
-### 10.3 `log.md` — OKF log pointer
+**Ошибка 1: дублирование `AGENTS.md`** — список reference files в
+`index.md` и `AGENTS.md` неизбежно рассинхронизируется. Только ссылка.
+**Ошибка 2: `index.md` содержит контент** — это оглавление, не энциклопедия.
+**Ошибка 3: frontmatter у subdirectory `index.md`** — запрещён в v0.3.
+**Ошибка 4: `type: index` у root `index.md`** — reserved-файл не является
+concept document; его frontmatter — метаданные, а не `type`.
+**Ошибка 5: генератор затирает frontmatter root `index.md`** — производитель
+обязан сохранять существующие метаданные.
+
+### 10.3 `log.md` — OKF log (user-owned)
 
 #### Зачем
 
-`log.md` — **второе резервированное имя в OKF**. По спеке — история изменений bundle.
+`log.md` — **второе резервированное имя в OKF**. Он существует на любом
+уровне и описывает хронологию изменений bundle.
 
-Но у нас уже есть **четыре лога**:
+- **Frontmatter отсутствует**.
+- Записи сгруппированы по датам, **новые сверху**.
+- Заголовок даты — `## YYYY-MM-DD` (ISO 8601).
+- Записи — проза; ведущее жирное слово (`**Update**`, `**Creation**`,
+  `**Deprecation**`) — конвенция, не требование.
 
-| Файл            | Что содержит                     |
-| --------------- | -------------------------------- |
-| `WORK_LOG.md`   | Хронология рабочих сессий        |
-| `_decisions.md` | Хронология архитектурных решений |
-| `_meta.md`      | Версия bundle, дата установки    |
-| `_worklog.md`   | Шаблон и правила для WORK_LOG    |
+В нашем шаблоне `log.md` — **настоящий OKF-лог**, который пользователь ведёт
+для истории изменений bundle. Он лежит в `NEVER_OVERWRITE`, поэтому
+`--update` его не затирает. Это не указатель на другие логи.
 
-Пятый лог (`log.md`) добавил бы ещё один слой. Поэтому наш `log.md` — **указатель** на существующие логи, а не самостоятельный журнал.
 #### Анатомия
 
 ```markdown
----
-type: log
-title: "Change Log"
-description: "Pointers to chronological records in this bundle"
-generated:
-  by: human:<your-name>
-  at: 2026-09-21T10:30:00Z
-tags: [log, okf]
----
-
 # Log
 
-This bundle does not maintain a single changelog. Chronological records
-live in specialized files:
+## 2026-09-22
 
-- **Work sessions:** `WORK_LOG.md` — local only
-- **Architectural decisions:** `_decisions.md` — ADR log
-- **Bundle version:** `_meta.md` — install/update history
+**Update** Added streaming mode docs to `_concepts.md`.
 
-## What this file is for
+## 2026-09-21
 
-OKF reserves `log.md` for change history. In this bundle, that role is
-split across the files above. This file exists to make the OKF structure
-explicit — its content is a pointer, not a log
+**Creation** Bundle initialized from the opencode-templates starter.
+For session-level records, see `WORK_LOG.md`; for decisions, see
+`_decisions.md`.
 ```
 
-**Длина — ~20 строк** Минимально возможный файл, выполняющий роль.
 #### Ключевые решения
 
-**`type: log`** — OKF-резервированное значение
+**Без frontmatter** — reserved-файл `log.md` не имеет YAML-шапки.
 
-**Явное признание: `This bundle does not maintain a single changelog.`** — не притворяемся, что ведём лог, говорим как есть.
+**Даты `## YYYY-MM-DD`** — новые сверху; так работает хронология.
 
-**Ссылки на три лога** — WORK_LOG, decisions, meta
+**Не указатель** — OKF v0.3 ожидает хронологический лог, а не отсылку на
+другие файлы. Отдельные журналы (`WORK_LOG.md`, `_decisions.md`, `_meta.md`)
+остаются на своих местах, а `log.md` хранит историю самого bundle.
 
-**Секция `What this file is for`** — объясняет, почему файл существует и почему он почти пустой. Без этого объяснения читатель удивляется
+**User-owned** — файл перенесён в `NEVER_OVERWRITE`, чтобы история не
+терялась при обновлении шаблона.
 
-#### Что если не хотите пятый файл
+#### Если `log.md` не нужен
 
-**Вариант A: создать указатель** (как выше). OKF-конформно, файл есть.
+`log.md` **опционален** в OKF v0.3. Если вы его не используете:
 
-**Вариант B: не создавать** Тогда признаём, что bundle — OKF-вдохновлённый, а не строго конформный. Уберите упоминания `log.md` из `index.md` и `_meta.md`.
-
-**Моя рекомендация — A** 20 строк — небольшая цена за OKF-структуру.
+1. Удалите `log.md`.
+2. Уберите ссылки на него из `index.md`, `AGENTS.md` и `_meta.md`.
+3. Bundle останется conformant: отсутствие `log.md` не нарушает проверку
+   reserved-файлов.
 
 #### Частые ошибки
 
-**Ошибка 1: `log.md` как реальный changelog** Кто будет его вести вручную? Забросите через неделю
-**Ошибка 2: дублирование `_meta.md`** История версий уже там
-**Ошибка 3: нет объяснения, почему файл почти пуст** Читатель удивляется
-**Ошибка 4: нет ссылок на реальные логи** Файл повисает в воздухе
+**Ошибка 1: frontmatter в `log.md`** — запрещён.
+**Ошибка 2: записи без дат** — нужны заголовки `## YYYY-MM-DD`, новые сверху.
+**Ошибка 3: `log.md` вместо хронологии — указатель** — так больше нельзя:
+ссылки на другие файлы оставляйте в `_meta.md`/`index.md`.
+**Ошибка 4: файл в списке template-owned** — лог должен быть user-owned,
+иначе история затрётся при `--update`.
+**Ошибка 5: нет ссылки из `index.md`/`AGENTS.md`** — читатель не найдёт лог.
 
-### 10.4 `SPEC_REFERENCE.md` — OKF extract
+### 10.4 `SPEC_REFERENCE.md` — OKF v0.3 extract
 
 #### Зачем
 
-Отвечает на вопрос: **«Что такое OKF?»** — не выходя в Интернет
+Отвечает на вопрос: **«Что такое OKF v0.3?»** — не выходя в Интернет.
 
-Полная спецификация — в Google Cloud. Но:
+Полная спецификация живёт в
+[`open-knowledge-format/open-knowledge-format`](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md).
+Но:
 
-- Не всегда есть доступ к интернету
-- Полная спека — 500+ строк
-- В нашей спеке есть особенности (расширения), которых нет в оригинале
+- не всегда есть доступ к интернету;
+- полная спека большая;
+- в нашем шаблоне есть расширения и конвенции, которых нет в оригинале.
 
-Поэтому — **локальная выдержка** с пометками о наших расширениях
+Поэтому — **локальная выдержка** с пометками о наших особенностях.
+
 #### Анатомия
 
 ````markdown
 ---
 type: spec-reference
-title: "OKF v0.2 — Open Knowledge Format (Google)"
-description: "Extract of the Google spec for representing knowledge as markdown files"
-resource: "https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md"
-generated:
-  by: human:<your-name>
-  at: 2026-09-21T10:30:00Z
+title: "OKF v0.3 — Open Knowledge Format"
+description: "Extract of the Open Knowledge Format specification for representing knowledge as markdown files"
+resource: "https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md"
+generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+status: stable
+stale_after: 2027-12-31
 tags: [okf, meta, spec]
+sources:
+  - id: okf-spec
+    resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
+    title: OKF v0.3 specification
+    author: team:open-knowledge-format
+    last_modified: 2026-11-18
+  - id: okf-blog-v03
+    resource: https://cloud.google.com/blog/products/data-analytics/introducing-okf-v0-3
+    title: Introducing OKF v0.3
+    author: team:google-cloud
+    last_modified: 2026-11-18
 ---
 
-# OKF v0.2 — Open Knowledge Format (extract)
-
 > **This is an extract, not the full specification.** Original:
-> [SPEC.md](https://github.com/...)
-> For how this bundle uses OKF, see `_meta.md`
+> [SPEC.md](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
+> For how this bundle uses OKF, see [_meta.md](_meta.md)
 
 ## What OKF is
 
-An open format from Google Cloud for representing knowledge — metadata,
-context, and analytics around data and systems. Designed to be created
-by humans, generated by agents, exchanged across organizations, and consumed by both.
+An open format for representing knowledge — metadata, context, and analytics
+around data and systems. Designed to be created by humans, generated by
+agents, exchanged across organizations, and consumed by both.
 
 **Key principle:** minimalism. No central schema registry, no mandatory
-tooling. If you can `cat` a file, you can read OKF. If you can `git
-clone`, you can distribute it.
+tooling. If you can `cat` a file, you can read OKF. If you can `git clone`,
+you can distribute it.
+
+**Bundle** — the OKF term for a directory of concept documents. In this
+project the bundle is `.opencode/`.
 
 ## Bundle structure
 
+```
 bundle/
-├── index.md # table of contents
-├── log.md # change history
-├── <concept>.md # concept document
+├── index.md           # optional bundle metadata + table of contents
+├── log.md             # optional date-grouped change history
+├── <concept>.md       # concept document
+├── <asset>            # any non-.md asset
 └── <subdirectory>/
-├── index.md
-└── <concept>.md
+    ├── index.md       # table of contents, NO frontmatter
+    ├── <concept>.md
+    └── ...
+```
 
-## Reserved names
+`index.md` and `log.md` are reserved names and are never concepts. Both are
+optional. Files and directories whose names start with `.` are not part of
+the bundle.
 
-| File       | Purpose                     |
-| ---------- | --------------------------- |
-| `index.md` | Directory table of contents |
-| `log.md`   | Change history              |
+## Concept documents
 
-**In this bundle:** the role of `index.md` is played by `AGENTS.md` plus
-`index.md` as a pointer. The role of `log.md` is played by `WORK_LOG.md`
-(local-only) plus `log.md` as a pointer.
+A `.md` file is a **concept** only when it has YAML frontmatter with a
+non-empty `type`. A `.md` file without frontmatter or without `type` is not
+a concept (README.md, AGENTS.md, CONTRIBUTING.md and SKILL.md are allowed
+inside a bundle and do not affect conformance). Non-`.md` files are assets.
 
-## Concept document
+### 1. YAML frontmatter
 
-Each concept is a UTF-8 markdown file with two parts.
-
-### 1. YAML frontmatter (required)
+The file must start with a line exactly `---` and the frontmatter ends at
+the next line exactly `---`. The block must parse as a YAML 1.2 core-schema
+mapping. Do not duplicate keys. Quote values that could be read as numbers
+or booleans (for example `okf_version: "0.3"`). Do not use custom YAML tags.
 
 ```yaml
 ---
-type: <Type name> # REQUIRED
+type: <Type name> # REQUIRED for a concept
 title: <Optional display name>
 description: <Optional one-line summary>
-resource: <Optional canonical URI>
-tags: [<tag>, <tag>]
-generated:
-  by: human:<id>
-  at: <ISO 8601 datetime>
+resource: <Optional canonical URI or path>
+tags: [<tag>, <tag>] # scalar value = one tag
+generated: { by: human:<id>, at: 2026-06-30T14:00:00Z }
+verified:
+  - by: human:<id>
+    at: 2026-07-01T09:00:00Z
+status: stable # draft | stable | deprecated
+stale_after: 2027-12-31
+sources:
+  - id: source-id
+    resource: https://example.com
+    title: Source title
+    author: team:<id>
+    last_modified: 2026-06-15
+    usage_count: 12
+usage_window: { from: 2026-06-01, to: 2026-06-30 }
 ---
 ```
 
-**Required field:** `type`. Values are not centrally registered.
-Consumers must tolerate unknown `type` values.
-**Extensions:** producers may add any additional keys. Consumers must
-preserve unknown keys and not reject documents with unrecognized fields.
+**Required:** `type` (concept documents only). **Recommended:** `title`,
+`description`, `resource`, `tags`. All other fields are optional.
 
-### 2. Body (markdown)
+#### Actors
 
-Standard markdown. Structural markdown recommended over free text
-**In this bundle:** we use `## References`; body `# Citations` is deprecated in v0.2 (use `sources:` in frontmatter)
-interchangeably
+`by` values and `sources[].author` use the actor convention: `human:<id>`,
+`team:<id>`, `process:<id>`, or `<producer>/<version>` (for example
+`reference_agent/gemini-2.5-pro`). Producers may use other schemes;
+consumers must accept other schemes as non-human. Only `human:` counts as
+human verification.
 
-## Cross-linking
+#### Timestamps
 
-Links between concepts are standard markdown links. Absolute (from
-bundle root) or relative
-**In this bundle:** we use relative links, because the bundle is
-embedded in a project
+All timestamps (`generated.at`, `verified[].at`, `stale_after`,
+`sources[].last_modified`, `usage_window.from/to`) use RFC 3339: either a
+date-time with an offset (`2026-06-30T14:00:00Z`) or a date-only value
+(`2026-06-30`, meaning 00:00 UTC). A date-time without an offset is invalid.
+Consumers must accept quoted strings and YAML-native timestamps. Producers
+should use date-time for `generated.at` and `verified[].at`.
+
+#### Trust, lifecycle and provenance
+
+- `generated`: `by` is required; `at` is the last meaningful change. Trivial
+  edits do not change it. A missing `generated` is allowed.
+- `verified`: a list of events, each requiring both `by` and `at`. A bare
+  mapping `verified: {by, at}` must be treated as a one-element list.
+  Malformed entries missing `by` or `at` are ignored. Only **current**
+  events count: an event is current when `event.at >= generated.at`, or
+  when `generated` is absent. Older events are history only. Trust tiers are
+  derived from current events: no current event → `unverified`; only
+  non-human actors → `machine-confirmed`; any current event with
+  `human:<id>` → `human-reviewed`.
+- `status`: `draft`, `stable`, or `deprecated`. Absent means `stable`.
+  Unknown status values are not stable; consumers should keep and show the
+  raw value.
+- `stale_after`: an absolute instant. Stale when `now >= stale_after`;
+  stale means re-check, not false. Omit it when unknown; null/empty means
+  absent. An unparseable value must not be treated as fresh; consumers
+  should show it as malformed. Staleness must be decided from `stale_after`
+  only, not from `generated.at`.
+- `sources`: each entry requires `resource` (URL, path, or scope
+  descriptor). Optional: `id` (stable key; should be present when the body
+  cites the source), `title`, `author`, `usage_count` (coarse liveness and
+  adoption signal — not a score or ranking), `last_modified` (recency).
+  `usage_window: {from, to}` may be a sibling of `sources` or carried by an
+  entry; a per-entry window applies only to that entry. There is no
+  credibility score or lineage field; consumers may propagate provenance
+  recursively.
+- Per-claim attribution uses Markdown footnotes: a footnote label must
+  equal a `sources[].id`. Labels are keys, not positional indexes.
+- `superseded_by`: path to a replacement concept; meaningful only with
+  `status: deprecated`. Consumers filtering for current knowledge should
+  follow it and show the replacement.
+
+#### Extension keys
+
+Producers may add keys at any level, including inside `sources` entries,
+`generated`, `verified` entries, `executor`, and `attester`. Consumers must
+not reject unknown keys and editors must preserve them. Future OKF versions
+never define keys starting with `x-`; producers should namespace their own
+keys as `x-<producer>-<name>`.
+
+### 2. Body (Markdown)
+
+Body text is CommonMark with GFM tables and `[^label]` footnotes; do not
+depend on other extensions. Structured Markdown (headings, lists, tables,
+code blocks) is recommended for humans and agent extraction.
+
+Conventional headings are only:
+
+| Heading         | Purpose                                         |
+| --------------- | ----------------------------------------------- |
+| `# Schema`      | Structured description of fields/columns        |
+| `# Examples`    | Usage examples                                  |
+| `# Computation` | Sanctioned computation for Attested Computation |
+
+There is no body `# Citations` section; use `sources:` in frontmatter and
+footnotes for per-claim attribution.
+
+## Path resolution and links
+
+Links use standard Markdown `[text](target)` or reference-style links;
+`[[wikilinks]]` are not OKF links. A link asserts an untyped relationship;
+surrounding text conveys its type. Only the directory tree defines hierarchy.
+
+A path value (in `resource`, `sources[].resource`, `computation`,
+`executor.resource`, `attester.resource`, `superseded_by`, or a link) is
+resolved as follows:
+
+- a bare path without a leading `/` resolves **from the directory of the
+  containing file**;
+- a path with a leading `/` resolves **from the bundle root**;
+- a value with a scheme (`https:`) is an absolute URL.
+
+Both in-bundle forms are valid. Values resolving outside the bundle root
+are external; consumers must not read them from the local filesystem. Link
+targets are URI references (RFC 3986); percent-encode reserved characters;
+paths are case-sensitive.
+
+**Backward-compatibility fallback:** consumers reading a bundle that
+declares `okf_version` 0.2 or earlier, or declares no version, may retry
+bare path resolution from the bundle root.
+
+Consumers must accept broken links; a link may point to knowledge not yet
+written. `references/` is a conventional location for copied external
+material, run instructions, and code; it is not required.
+
+## Index and log files
+
+### `index.md` (§8)
+
+`index.md` may exist at any directory level. A **subdirectory** `index.md`
+must not have frontmatter. A **bundle-root** `index.md` may have optional
+frontmatter metadata: `okf_version` (quoted string, e.g. `"0.3"`), `title`,
+`description`, `license` (SPDX identifier or path to a license file). A
+producer that regenerates the bundle-root `index.md` **must keep** its
+existing frontmatter (including extension keys).
+
+The body has one or more sections; each heading groups entries as bullet
+items such as `* [Title](relative-url) - short description`. Entries should
+include the concept description. Producers may auto-generate `index.md`;
+consumers may synthesize one when it is missing.
+
+### `log.md` (§9)
+
+`log.md` may exist at any level and must not have frontmatter. It is a flat
+list of entries grouped by date, newest date first. Date headings must use
+ISO 8601 `## YYYY-MM-DD`. Entries are prose; a leading bold word such as
+`**Update**`, `**Creation**`, or `**Deprecation**` is a convention, not a
+requirement.
+
+## Attested Computation
+
+`type: Attested Computation` is a concept describing a sanctioned
+computation that an agent may execute with supplied parameter values.
+
+- `runtime` — **required** execution environment.
+- `parameters` — optional list of `{name, type, required}` entries; `name`
+  and `type` are required, `required` defaults to false.
+- `computation` — optional path to the computation file. When absent, the
+  inline computation is the first fenced code block inside a section headed
+  `# Computation` (any ATX heading level; the section ends at the next
+  heading of the same or higher level). If neither exists, the concept is
+  not attestable. Producers should include exactly one fenced block.
+- `executor` — optional `{resource: <path>, receipt: [<field>, ...]}`.
+- `attester` — optional `{resource: <path>}` pointing to deterministic
+  attestation code (not an LLM).
+
+Consumers must not show a value as attested unless both `runtime` and
+`attester` are present. The agent may choose permitted parameter values but
+must not write or edit the computation. The attester returns a mapping with
+at least `ok: true|false` and an optional `reason` string. Failed
+attestation should be shown, not silently dropped; gating on it is consumer
+policy. Verification checks the definition; attestation checks a single
+run. A deprecated or stale definition may still attest successfully, and a
+freshly verified definition still needs each run attested.
 
 ## Conformance
 
-A bundle conforms to OKF v0.2 if:
+A bundle is conformant with OKF v0.3 when:
 
-1. Every `.md` file (except `index.md`, `log.md`) contains parseable
-   YAML frontmatter
-2. Every frontmatter contains a non-empty `type` field
-3. `index.md` and `log.md` follow the described structure
-   Consumers **must not** reject a bundle because of:
+1. every frontmatter block in a `.md` file under the bundle root parses as
+   a YAML mapping (§4); and
+2. each reserved file (`index.md`, `log.md`) agrees with §8/§9 when present.
 
-- Missing optional frontmatter fields
-- Unknown `type` values
-- Unknown additional keys
-- Broken cross-links
-- Missing `index.md`
+Non-concept `.md` files without frontmatter or `type` do not break
+conformance.
+
+Consumers must not reject a bundle because of missing optional frontmatter
+fields, unknown `type` values, unknown extension keys, broken cross-links,
+or missing `index.md`. They must resolve both in-bundle path forms, must
+not read external targets from the local filesystem, must not treat
+`index.md`/`log.md` as concepts, must not reject unknown keys at any level,
+must not treat unparseable `stale_after` as fresh, must not show values as
+attested without `runtime` and `attester`, and must derive trust tiers only
+from current verification events. Consumers should decide staleness only
+from `stale_after`, show failed attestation, and accept absent/empty/null
+values. A scalar `tags` value is one tag (do not split on commas).
+
+## Versioning
+
+Versions use `<major>.<minor>`. Before 1.0, minor releases may contain
+breaking changes; each breaking change is listed with any available
+fallback. From 1.0 onward, minor releases are additive only. A bundle
+declares its version with `okf_version` in the bundle-root `index.md`.
+Consumers that see an unknown version should make a best effort and should
+not refuse the bundle. Bundles declaring 0.2 or earlier, or no version, may
+use the fallbacks defined in the specification, including retrying bare
+path resolution from the bundle root.
 
 ## OKF goals
 
 1. Define a universal format that enrichment agents can write to
-2. Tell consumption agents how to read the knowledge
+2. Tell consumption agents how to read and traverse the knowledge
 3. Make knowledge exchangeable across systems and organizations
 4. Standardize a minimal set of required fields
 
@@ -3178,33 +3511,37 @@ A bundle conforms to OKF v0.2 if:
 
 - Defining a fixed taxonomy of concept types
 - Prescribing storage or query infrastructure
-- Replacing domain-specific schemas (Avro, Protobuf, OpenAPI)
-
-## Citations
-
-[1] [OKF SPEC.md — full text](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+- Replacing domain-specific schemas (Avro, Protobuf, OpenAPI) — OKF
+  references them, does not replace them
 ````
 
 #### Ключевые решения
 
-**Blockquote в начале** Сразу говорит: «это выдержка, не оригинал». Ссылка на полный текст.
+**Blockquote в начале** — сразу говорит: «это выдержка, не оригинал», и даёт
+ссылку на полный текст.
 
-**Пометки «In this bundle: ...»** — три места, где наши расширения отличаются от чистого OKF:
-- Reserved names — `AGENTS.md` вместо `index.md`
-- Conventional sections — `## References` vs `## Citations`
-- Cross-linking — относительные ссылки вместо абсолютных
+**Пометки «In this bundle»** — места, где наш bundle следует OKF v0.3:
 
-Это делает выдержку **не просто переводом спеки**, а **гидом по нашим особенностям**.
-**`resource` в frontmatter** — ссылка на оригинал. Стандартное поле OKF
-**`type: spec-reference`** — уникальный тип. Не `spec`, не `okf`. `spec-reference` точнее.
-**Английский язык.** Консистентность с остальным bundle. LLM-агентам английский родной.
+- root `index.md` несёт `okf_version: "0.3"`; subdirectory `index.md` и
+  `log.md` — без frontmatter;
+- `x-okf-bundle-*` — namespace кастомных ключей;
+- `sources` + footnotes вместо body `# Citations`;
+- path resolution: bare — от директории файла, `/` — от корня bundle;
+- trust tiers — только по current-событиям `verified`.
+
+**`type: spec-reference`** — собственный тип концепта для этой выдержки.
+
+**`resource`** — ссылка на каноническую спецификацию.
+
 #### Частые ошибки
 
-**Ошибка 1: полная копия спеки** 500+ строк. Не надо — выдержка.
-**Ошибка 2: нет пометок «In this bundle»** Читатель не понимает, где OKF, а где наши расширения.
-**Ошибка 3: нет ссылки на оригинал** Если читатель хочет глубже — куда идти?
-**Ошибка 4: другой язык, чем остальной bundle** Смешение языков.
-**Ошибка 5: не обновляется при изменении OKF** Google выпустит v0.2 — выдержка устареет.
+**Ошибка 1: полная копия спеки без пометок** — нужна именно выдержка.
+**Ошибка 2: нет ссылки на оригинал** — читатель не сможет проверить детали.
+**Ошибка 3: устаревшая версия OKF** — при выходе новой версии обновите
+`SPEC_REFERENCE.md`, `_meta.md` и эту главу.
+**Ошибка 4: `sources` без `resource`** — обязательное поле записи.
+**Ошибка 5: body `# Citations`** — в v0.3 используйте `sources:` и footnotes.
+
 ### 10.5 `.gitignore` — commit protection
 
 #### Зачем
@@ -3212,10 +3549,12 @@ A bundle conforms to OKF v0.2 if:
 Защита от случайного коммита. `.opencode/` — локальный, никогда не должен попасть в репозиторий.
 
 Основная защита — `.git/info/exclude` на уровне репозитория. Но есть **два уровня защиты**:
+
 1. **Внешний**: `.git/info/exclude` в репозитории проекта
 2. **Внутренний**: `.gitignore` внутри `.opencode/`
 
 Первый защищает директорию целиком. Второй — на случай, если директория всё-таки попала в git.
+
 #### Анатомия
 
 ```gitignore
@@ -3259,6 +3598,7 @@ analysis/*.md
 Но `index.md` и `_finding.md` (шаблон) — часть bundle, не игнорируются
 
 **Pattern `!`** — восстановление файла из игнора
+
 #### Что НЕ игнорировать
 
 - `AGENTS.md`, `_*.md`, `index.md`, `log.md` — часть bundle
@@ -3267,6 +3607,7 @@ analysis/*.md
 - `runbooks/index.md`, `runbooks/_runbook.md` — часть bundle
 
 Только **пользовательские данные** игнорируются
+
 #### Частые ошибки
 
 **Ошибка 1: игнорировать всё в `.opencode/`** `*` — слишком грубо. Bundle — часть проекта, его шаблонные файлы полезны. Но иногда лучше содержимое хранить локально.
@@ -3279,7 +3620,8 @@ analysis/*.md
 
 #### Зачем
 
-Машинный файл для `init-opencode --update`. Без него скрипт не знает, от какой версии отталкиваться.
+Машинный файл для `init-okf --update`. Без него скрипт не знает, от какой версии отталкиваться.
+
 #### Отличие от `_meta.md`
 
 | `.template-version`    | `_meta.md`             |
@@ -3291,15 +3633,17 @@ analysis/*.md
 | Скрытый (`.` в начале) | Видимый                |
 
 Оба содержат одну и ту же информацию — версию шаблона. Но в разных форматах.
+
 #### Анатомия
 
 ```text
-version: v0.1.0
-installed: 2026-09-15
+version: 0.3.0
+installed: 2026-12-20
 source: /home/user/Projects/opencode-templates
 ```
 
 **Три строки.** Простой `key: value` формат. Парсится любым скриптом.
+
 #### Ключевые решения
 
 **Не markdown** Файл без расширения — просто `.template-version`. Потому что это не концепт OKF, а служебный маркер.
@@ -3308,10 +3652,11 @@ source: /home/user/Projects/opencode-templates
 
 **Скрытый файл** `.` в начале — не отображается в обычном `ls`. Не отвлекает.
 
-**Обновляется автоматически** `init-opencode` перезаписывает при `--update`.
+**Обновляется автоматически** `init-okf` перезаписывает при `--update`.
+
 #### Создание
 
-При `init-opencode` (install):
+При `init-okf` (install):
 
 ```bash
 {
@@ -3326,6 +3671,7 @@ source: /home/user/Projects/opencode-templates
 ```bash
 write_version_file "$oc"
 ```
+
 #### Частые ошибки
 
 **Ошибка 1: `.template-version` в git** Не должен — это локальный маркер
@@ -3333,6 +3679,7 @@ write_version_file "$oc"
 **Ошибка 3: версия не совпадает с `_meta.md`** Проверяйте
 **Ошибка 4: нет поля `source`** Непонятно, откуда установлен
 **Ошибка 5: формат не парсится** Используйте `key: value`, не свободный текст
+
 ### 10.7 Как они связаны
 
 ```text
@@ -3363,38 +3710,42 @@ write_version_file "$oc"
 
 **Связи:**
 
-- `index.md` → `AGENTS.md`, `_meta.md`, `SPEC_REFERENCE.md`
-- `index.md` → `log.md`
-- `log.md` → `WORK_LOG.md`, `_decisions.md`, `_meta.md`
-- `_meta.md` → `SPEC_REFERENCE.md`
-- `_meta.md` → `.template-version` (совпадение версий)
-- `.gitignore` → `.template-version` (игнорирует)
+- `index.md` → `AGENTS.md`, `_meta.md`, `SPEC_REFERENCE.md`
+- `index.md` → `log.md`
+- `log.md` может ссылаться на `WORK_LOG.md`/`_decisions.md` в записях, но остаётся самостоятельным OKF-логом
+- `_meta.md` → `SPEC_REFERENCE.md`
+- `_meta.md` → `.template-version` (совпадение версий)
+- `.gitignore` → `.template-version` (игнорирует)
+
 ### 10.8 Общие принципы
 
-**Принцип 1: utility-файлы не читаются при обычной работе.** Но без них bundle неполный.
-**Принцип 2: OKF-резервированные имена.** `index.md` и `log.md` — по спеке.
-**Принцип 3: указатели, не дубли.** `log.md` не хранит лог, а ссылается. `index.md` не дублирует AGENTS.md.
-**Принцип 4: два уровня защиты.** `.gitignore` + `.git/info/exclude`.
-**Принцип 5: два представления версии.** `.template-version` для скриптов, `_meta.md` для людей.
+**Принцип 1: utility-файлы не читаются при обычной работе.** Но они делают bundle целостным и проверяемым.
+**Принцип 2: OKF-резервированные имена.** `index.md` и `log.md` — по спеке.
+**Принцип 3: не дублировать.** `log.md` — самостоятельный OKF-лог (не указатель), `index.md` не дублирует `AGENTS.md`, а ссылается на него.
+**Принцип 4: два уровня защиты.** `.gitignore` + `.git/info/exclude`.
+**Принцип 5: два представления версии.** `.template-version` для скриптов, `_meta.md` для людей.
+
 ### 10.9 Частые ошибки (все пять)
 
-**Ошибка 1: utility-файлы содержат контент.** `index.md` — оглавление. `log.md` — указатель. Не энциклопедия.
-**Ошибка 2: файлы устаревают.** `index.md` не обновляется при добавлении новых директорий. `_meta.md` версия не совпадает.
-**Ошибка 3: `.gitignore` не покрывает всё.** `WORK_LOG.md` попадает в git.
-**Ошибка 4: `.template-version` не парсится скриптом.** Формат сломан.
-**Ошибка 5: `SPEC_REFERENCE.md` устарел.** OKF выпустил новую версию — выдержка старая.
-**Ошибка 6: `index.md` не упоминает новые директории.** Добавили `runbooks/` — `index.md` не знает.
+**Ошибка 1: utility-файлы содержат лишний контент.** `index.md` — оглавление; `log.md` — хронологический лог, не энциклопедия.
+**Ошибка 2: файлы устаревают.** `index.md` не обновляется при добавлении новых директорий. `_meta.md` версия не совпадает.
+**Ошибка 3: `.gitignore` не покрывает всё.** `WORK_LOG.md` попадает в git.
+**Ошибка 4: `.template-version` не парсится скриптом.** Формат сломан.
+**Ошибка 5: `SPEC_REFERENCE.md` устарел.** OKF выпустил новую версию — выдержка старая.
+**Ошибка 6: `index.md` не упоминает новые директории.** Добавили `runbooks/` — `index.md` не знает.
+
 ### 10.10 Упражнение
 
 Возьмите свой проект. Пройдитесь по пяти файлам:
 
-1. **`index.md`** — содержит ли ссылку на `_meta.md`? Не дублирует ли `AGENTS.md`?
-2. **`log.md`** — есть ли объяснение, почему файл почти пуст? Ссылки на три лога?
-3. **`SPEC_REFERENCE.md`** — есть ли blockquote «This is an extract»? Пометки «In this bundle»? Ссылка на оригинал?
-4. **`.gitignore`** — игнорирует `WORK_LOG.md`? `.template-version`? Директории `issue/`, `playbook/`, `pr/`? Не игнорирует ли слишком много?
-5. **`.template-version`** — версия совпадает с `_meta.md`? Формат `key: value`?
+1. **`index.md`** — содержит ли ссылку на `_meta.md`? Не дублирует ли `AGENTS.md`? Есть ли `okf_version: "0.3"`?
+2. **`log.md`** — без frontmatter? Записи `## YYYY-MM-DD` новыми сверху? Это полноценный OKF-лог, а не указатель?
+3. **`SPEC_REFERENCE.md`** — есть ли blockquote «This is an extract»? Пометки «In this bundle»? Ссылка на оригинал v0.3?
+4. **`.gitignore`** — игнорирует `WORK_LOG.md`? `.template-version`? Директории `issue/`, `playbook/`, `pr/`? Не игнорирует ли слишком много?
+5. **`.template-version`** — версия совпадает с `_meta.md`? Формат `key: value`?
 
-**Тест:** удалите `.template-version` и попробуйте `init-opencode --update`. Если падает — вы поняли, зачем файл.
+**Тест:** удалите `.template-version` и попробуйте `init-okf --update`. Если падает — вы поняли, зачем файл.
+
 ### 10.11 Что дальше
 
 Part II закончен. Мы разобрали все файлы bundle:

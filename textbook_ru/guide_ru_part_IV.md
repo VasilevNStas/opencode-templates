@@ -15,7 +15,7 @@ _[Part I](../textbook_ru/guide_ru_part_I.md), [Part II](../textbook_ru/guide_ru_
 _Четыре главы: install/update, extending, anti-patterns, philosophy._
 
 ---
-## Глава 17. `init-opencode`: установка и обновление
+## Глава 17. `init-okf`: установка и обновление
 
 ### 17.1 Зачем нужен installer
 
@@ -30,17 +30,18 @@ Bundle состоит из 20+ файлов. Копировать их вруч�
 Без installer'а вы бы делали `cp -R template/ .opencode/` вручную. Это работает один раз. При обновлении — перезапишет все ваши данные.
 ### 17.2 Архитектура
 
-`init-opencode` — bash-скрипт, ~200 строк. Живёт в репозитории шаблонов:
+`init-okf` — bash-скрипт (~500 строк). Живёт в репозитории шаблонов; `init-opencode` оставлен как legacy-алиас:
 
 ```text
 opencode-templates/
-├── VERSION                ← номер версии (например, v0.1.0)
+├── VERSION                ← номер версии (например, 0.3.0)
 ├── README.md
 ├── README_en.md
 ├── README_ru.md
 ├── LICENSE
 ├── bin/
-│   └── init-opencode      ← скрипт
+│   ├── init-okf        ← скрипт (канонический)
+│   └── init-opencode   ← legacy alias
 └── template/              ← что копируется
     ├── AGENTS.md
     ├── _*.md
@@ -54,23 +55,25 @@ opencode-templates/
 **Две ключевые директории:**
 - `bin/` — скрипт, **не** копируется в проект;
 - `template/` — содержимое, **копируется** в `.opencode/`;
-**VERSION-файл** — просто строка `v0.2.0`. Используется в `.template-version`
+**VERSION-файл** — просто строка `0.3.0`. Используется в `.template-version`
 ### 17.3 Установка скрипта
 
 **Первое действие** после клонирования репозитория — поставить скрипт в PATH.
 
 ```bash
 git clone <repo-url> ~/Projects/opencode-templates
-ln -s ~/Projects/opencode-templates/bin/init-opencode \
-      ~/.local/bin/init-opencode
+mkdir -p ~/.local/bin
+ln -s ~/Projects/opencode-templates/bin/init-okf \
+      ~/.local/bin/init-okf
+chmod +x ~/.local/bin/init-okf
 ```
 
 **Symlink предпочтительнее копии.** Если правите скрипт в репозитории — изменения сразу доступны.
 **Проверка:**
 ```bash
-which init-opencode
-# → /home/user/.local/bin/init-opencode
-init-opencode --help
+which init-okf
+# → /home/user/.local/bin/init-okf
+init-okf --help
 ```
 **Если `~/.local/bin` не в PATH:**
 ```bash
@@ -79,14 +82,17 @@ export PATH="$HOME/.local/bin:$PATH"
 ```
 ### 17.4 Режимы
 
-Четыре режима:
+Режимы:
 
 ```bash
-init-opencode <project-dir>              # install
-init-opencode --analyze <project-dir>    # install + hint for analysis
-init-opencode --update <project-dir>     # update
-init-opencode --diff <project-dir>       # preview
-init-opencode --help                     # help
+init-okf <project-dir>                 # install (OpenCode auto)
+init-okf --analyze <project-dir>       # install + hint for analysis
+init-okf --adapters <project-dir>      # install + root adapters (Claude/Codex/...)
+init-okf --update <project-dir>        # update template-owned files
+init-okf --update --adapters <dir>     # update + ensure adapters
+init-okf --remove-adapters <project>   # remove managed adapter blocks
+init-okf --diff <project-dir>          # preview
+init-okf --help                        # help
 ```
 ### 17.5 Install
 
@@ -96,8 +102,9 @@ init-opencode --help                     # help
 3. Создаёт `.opencode/`;
 4. Копирует содержимое `template/`;
 5. Создаёт пустые директории (`issue/`, `playbook/`, `pr/`, `archive/`);
-6. Создаёт `.template-version` с метаданными;
-7. Выводит next steps;
+6. Создаёт `.template-version` с метаданными;
+7. С `--adapters` — добавляет/обновляет managed-блоки в корневых `AGENTS.md` и `CLAUDE.md` (существующий текст сохраняется);
+8. Выводит next steps и подсказку про `--adapters`;
 #### Бэкап
 **Критичная часть.** Если `.opencode/` уже есть — он **не** перезаписывается. Вместо этого:
 ```bash
@@ -109,13 +116,13 @@ Timestamp — `YYYYMMDD-HHMMSS`. Можно откатиться, если чт
 
 **Обычный:**
 ```bash
-init-opencode ~/Projects/my-app
+init-okf ~/Projects/my-app
 ```
 Подсказка в конце: _«Starting a new project — help me fill in the template.»_
 
 **С анализом:**
 ```bash
-init-opencode --analyze ~/Projects/existing-repo
+init-okf --analyze ~/Projects/existing-repo
 ```
 Подсказка: _«Analyze the repository and fill in the template.»_
 
@@ -146,46 +153,51 @@ my-app/
 ```
 **`.template-version`:**
 ```text
-version: v0.2.0
-installed: 2026-09-22
+version: 0.3.0
+installed: 2026-12-20
 source: /home/user/Projects/opencode-templates
 ```
 ### 17.6 Update
 
 #### Что делает
-1. Читает `.template-version`;
-2. Проверяет, что `.opencode/` существует;
-3. Для каждого файла из списка **ALWAYS_OVERWRITE**:
-   - Сравнивает с версией из `template/` (через `cmp -s`);
-   - Если отличается — копирует;
-4. Обновляет `.template-version`;
-5. Сообщает, сколько файлов обновлено;
+1. Читает `.template-version`;
+2. Проверяет, что `.opencode/` существует;
+3. Для каждого файла из списка **ALWAYS_OVERWRITE**:
+   - сравнивает с версией из `template/` (через `cmp -s`);
+   - `index.md` мержит: существующий frontmatter сохраняется, тело берётся из шаблона;
+   - если отличается — копирует;
+4. Обновляет существующие adapter-блоки; новые адаптеры создаёт только с `--adapters`;
+5. Обновляет `.template-version`;
+6. Сообщает, сколько файлов обновлено;
 #### Два списка
 
-**NEVER_OVERWRITE** (пользовательские):
-- `WORK_LOG.md`
-- `_concepts.md`
-- `_setup.md`
-- `_decisions.md`
-- `_backlog.md`
-- `_meta.md`
-- Всё в `analysis/`, `runbooks/`, `issue/`, `playbook/`, `pr/`, `archive/`
+**NEVER_OVERWRITE** (user-owned, 5 файлов):
+- `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, `log.md`
 
-**ALWAYS_OVERWRITE** (шаблонные):
-- `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`
-- `_codestyle.md`, `_ci.md`, `_commands.md`, `_files.md`
-- `_glossary.md`, `_security.md`, `_troubleshooting.md`
-- `_templates.md`, `_env.md`, `_worklog.md`
+**ALWAYS_OVERWRITE** (template-owned, 23 файла):
+- `AGENTS.md`, `index.md`, `SPEC_REFERENCE.md`
+- `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`,
+  `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`,
+  `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`,
+  `_worklog.md`
+- `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`
 
-**Файлы из NEVER не участвуют в цикле вообще.** Мы их просто не трогаем.
+**Файлы из NEVER не участвуют в цикле вообще.** Мы их просто не трогаем.
+Динамические файлы, которые вы создаёте в `issue/`, `playbook/`, `pr/`,
+`archive/`, а также дополнительные файлы в `analysis/`/`runbooks/`, в списках
+отсутствуют и `--update` их тоже не трогает.
+
+Особый случай — `index.md`: он в ALWAYS, но существующий frontmatter
+сохраняется (требование OKF v0.3); заменяется только тело.
+
 #### Порядок действий при update
 ```bash
 # 1. Посмотреть, что изменится
-init-opencode --diff ~/Projects/my-app
+init-okf --diff ~/Projects/my-app
 # 2. Проверить каждое изменение
 # (diff покажет точные различия)
 # 3. Применить
-init-opencode --update ~/Projects/my-app
+init-okf --update ~/Projects/my-app
 ```
 **Никогда не запускайте `--update` без предварительного `--diff`.** Может быть, вы кастомизировали один из ALWAYS-файлов — и потеряете изменения.
 #### Что если кастомизировали ALWAYS-файл
@@ -200,7 +212,7 @@ cp .opencode/_codestyle.md .opencode/_codestyle.local.md
 Потом в `_codestyle.md` — ссылка: _«See also `_codestyle.local.md` for project-specific rules.»_
 
 **Вариант B: перенести в NEVER.**
-Отредактируйте `bin/init-opencode`, добавьте файл в `NEVER_OVERWRITE`. Тогда update его не тронет.
+Отредактируйте `bin/init-okf`, добавьте файл в `NEVER_OVERWRITE`. Тогда update его не тронет.
 
 **Вариант C: не обновлять.**
 Просто не запускайте `--update`. Bundle продолжит работать на старой версии.
@@ -238,17 +250,19 @@ cp .opencode/_codestyle.md .opencode/_codestyle.local.md
 - **Новые секции** — что появилось.
 - **Удалённые секции** — что исчезло.
 - **Изменённые строки** — что поменялось.
+- **`index.md`** — diff строится с учётом сохранения frontmatter; ваши метаданные не должны удаляться.
+- **Адаптеры** — если они уже созданы (или передан `--adapters`), diff покажет изменения managed-блоков в `AGENTS.md`/`CLAUDE.md`.
 #### Применение
 Если diff устраивает:
 ```bash
-init-opencode --update ~/Projects/my-app
+init-okf --update ~/Projects/my-app
 ```
 ````
 
 Если хотите **только часть** изменений:
 ```bash
 # Сохранить diff
-init-opencode --diff ~/Projects/my-app > /tmp/changes.diff
+init-okf --diff ~/Projects/my-app > /tmp/changes.diff
 # Отредактировать /tmp/changes.diff вручную
 # Применить выборочно
 cd ~/Projects/my-app && patch -p1 < /tmp/changes.diff
@@ -256,12 +270,13 @@ cd ~/Projects/my-app && patch -p1 < /tmp/changes.diff
 **Продвинутое использование.** Обычно `--update` достаточно.
 ### 17.8 Environment
 
-#### Переменная `OPENCODE_TEMPLATE_REPO`
-По умолчанию — `~/Projects/opencode-templates`. Переопределяется:
+#### Переменная `OKF_TEMPLATE_REPO`
+По умолчанию — `~/Projects/opencode-templates`. Переопределяется:
 ```bash
-OPENCODE_TEMPLATE_REPO=~/work/opencode-templates \
-  init-opencode ~/Projects/my-app
+OKF_TEMPLATE_REPO=~/work/opencode-templates \
+  init-okf ~/Projects/my-app
 ```
+`OPENCODE_TEMPLATE_REPO` поддерживается как legacy-алиас; если заданы обе переменные, используется `OKF_TEMPLATE_REPO`.
 **Когда полезно:**
 - Шаблон в нестандартном месте;
 - Несколько версий шаблона (stable, dev);
@@ -271,8 +286,8 @@ OPENCODE_TEMPLATE_REPO=~/work/opencode-templates \
 ```yaml
 - name: Install bundle
   env:
-    OPENCODE_TEMPLATE_REPO: /opt/opencode-templates
-  run: init-opencode ${{ github.workspace }}
+    OKF_TEMPLATE_REPO: /opt/opencode-templates
+  run: init-okf ${{ github.workspace }}
 ```
 ### 17.9 Обработка ошибок
 
@@ -280,7 +295,7 @@ OPENCODE_TEMPLATE_REPO=~/work/opencode-templates \
 #### Типичные ошибки
 
 **`template not found at ...`**
-Причина: `OPENCODE_TEMPLATE_REPO` не задан или неверный путь.
+Причина: `OKF_TEMPLATE_REPO` (или legacy `OPENCODE_TEMPLATE_REPO`) не задан или неверный путь.
 
 Fix: проверьте путь, задайте env var.
 **`directory not found: <target>`**
@@ -294,7 +309,7 @@ Fix: сначала `install`.
 **`unknown option: --foo`**
 
 Причина: опечатка или неподдерживаемая опция.
-Fix: `init-opencode --help`.
+Fix: `init-okf --help`.
 #### Что делать при сбое install
 
 Если install упал на середине:
@@ -308,7 +323,7 @@ Fix: `init-opencode --help`.
 
 #### Формат
 ```text
-v0.2.0
+0.3.0
 ```
 
 Одна строка. SemVer.
@@ -316,20 +331,20 @@ v0.2.0
 
 Правя `template/`, увеличьте версию:
 ```text
-v0.1.0 → v0.1.1   (bug fix)
-v0.1.1 → v0.2.0   (new features, backward compatible)
-v0.2.0 → v1.0.0   (breaking changes)
+0.3.0 → 0.3.1   (bug fix)
+0.3.1 → 0.4.0   (new features, backward compatible)
+0.4.0 → 1.0.0   (breaking changes)
 ```
 **SemVer для шаблонов:**
-- **Patch** (`v0.1.1`) — исправления в существующих файлах
-- **Minor** (`v0.2.0`) — новый файл, новая секция, совместимо
-- **Major** (`v1.0.0`) — структурные изменения, breaking
+- **Patch** (`0.3.1`) — исправления в существующих файлах
+- **Minor** (`0.4.0`) — новый файл, новая секция, совместимо
+- **Major** (`1.0.0`) — структурные изменения, breaking
 
 **Что такое breaking changes:**
 - Переименование файлов
 - Удаление файлов
 - Изменение структуры frontmatter
-- Несовместимое изменение `init-opencode`
+- Несовместимое изменение `init-okf`
 ### 17.11 Как добавить новый файл в шаблон
 
 Допустим, вы придумали `_api.md` — новый reference file.
@@ -340,11 +355,11 @@ v0.2.0 → v1.0.0   (breaking changes)
 ```markdown
 | [_api.md](_api.md) | Public API — methods, commands, endpoints |
 ```
-**3. Обновить `bin/init-opencode`**
+**3. Обновить `bin/init-okf`**
 Добавить `_api.md` в `ALWAYS_OVERWRITE` (или `NEVER` — зависит от типа)
 
 **4. Обновить `VERSION`**
-`v0.1.0 → v0.2.0` (minor — new feature)
+`0.3.0 → 0.4.0` (minor — new feature)
 
 **5. Обновить `README_en.md` и `README_ru.md`**
 В секции `Template files` → `Navigation & safety`
@@ -353,7 +368,7 @@ v0.2.0 → v1.0.0   (breaking changes)
 Добавить строку: `| api | _api.md |`
 
 **7. Закоммитить и запушить**
-Теперь при следующем `init-opencode --update` пользователи получат новый файл.
+Теперь при следующем `init-okf --update` пользователи получат новый файл.
 
 **Тонкость:** существующие пользователи получат `_api.md` как новый файл. Если у них уже был свой `_api.md` — `--update` перезапишет его. Это риск. Возможно, стоит добавить в `NEVER`
 ### 17.12 Как изменить существующий файл
@@ -362,7 +377,7 @@ v0.2.0 → v1.0.0   (breaking changes)
 
 **1. Отредактировать `template/_concepts.md`**
 **2. Обновить `VERSION`**
-	`v0.1.0 → v0.1.1` (patch — исправление).
+	`0.3.0 → 0.3.1` (patch — исправление).
 **3. Обновить README**, если структура изменилась
 **4. Commit, push.**
 **5. Пользователи** получат обновление через `--update`
@@ -378,38 +393,35 @@ v0.2.0 → v1.0.0   (breaking changes)
 
 **Критерий:** файл заполняется **пользователем под проект** или **одинаков во всех проектах**?
 
-**NEVER** (пользовательские):
-- `_concepts.md` — архитектура проекта уникальна;
-- `_setup.md` — версии, команды уникальны;
-- `_decisions.md` — ADR уникальны;
-- `_backlog.md` — задачи уникальны;
-- `_meta.md` — версия и даты уникальны;
-- `WORK_LOG.md` — сессии уникальны;
+**NEVER** (user-owned, 5):
+- `WORK_LOG.md` — история рабочих сессий;
+- `_concepts.md` — архитектура проекта уникальна;
+- `_decisions.md` — ADR уникальны;
+- `_backlog.md` — задачи уникальны;
+- `log.md` — история изменений bundle, которую ведёт пользователь.
 
-**ALWAYS** (шаблонные):
-- `AGENTS.md` — структура одинакова, заполняется плейсхолдерами;
-- `index.md` — структура одинакова;
-- `log.md` — структура одинакова;
-- `SPEC_REFERENCE.md` — выдержка из спеки, не уникальна;
-- `_codestyle.md` — структура одинакова;
-- `_ci.md` — структура одинакова;
-- `_commands.md` — структура одинакова;
-- `_files.md` — структура одинакова;
-- `_glossary.md` — структура одинакова;
-- `_security.md` — структура одинакова;
-- `_troubleshooting.md` — структура одинакова;
-- `_templates.md` — структура одинакова;
-- `_env.md` — структура одинакова;
-- `_worklog.md` — шаблон, не данные;
+**ALWAYS** (template-owned, 23):
+- `AGENTS.md` — структура workflow;
+- `index.md` — тело оглавления; существующий frontmatter сохраняется;
+- `SPEC_REFERENCE.md` — выдержка из OKF v0.3;
+- `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`,
+  `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`,
+  `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`,
+  `_worklog.md`;
+- `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`,
+  `runbooks/_runbook.md`.
 
-**Пограничные случаи:**
-- **`_env.md`** — может быть и там, и там. Структура общая, но URL'ы уникальны. Я поставил в ALWAYS — структура обновляется, значения теряются.
-- **`_meta.md`** — версия уникальна, но структура одинакова. Я поставил в NEVER.
+**Пограничный случай:** `_meta.md` — в ALWAYS (структура общая), несмотря на
+уникальные версию/даты. Если для вас важнее сохранять локальные метаданные —
+поменяйте список осознанно.
 
-**Всё зависит от ваших приоритетов.** Что важнее: свежая структура или сохранённые данные?
+**Адаптеры** (корневые `AGENTS.md`/`CLAUDE.md`) не входят в списки bundle:
+они управляются `--adapters`/`--remove-adapters`, создаются только по явному
+запросу, существующий текст сохраняется.
+
 ### 17.14 Установка в существующий проект
 
-Сценарий: у вас уже есть проект с `.opencode/` (ручной). Хотите перейти на `init-opencode`
+Сценарий: у вас уже есть проект с `.opencode/` (ручной). Хотите перейти на `init-okf`
 
 **1. Бэкап.**
 ```bash
@@ -417,7 +429,7 @@ mv .opencode .opencode.old
 ```
 **2. Install.**
 ```bash
-init-opencode ~/Projects/my-app
+init-okf ~/Projects/my-app
 ```
 **3. Проверить разницу.**
 ```bash
@@ -436,14 +448,14 @@ rm -rf .opencode.old
 **Проблема:** ручной перенос. Но это один раз.
 ### 17.15 Работа с несколькими проектами
 
-`init-opencode` работает с одним проектом за раз.
+`init-okf` работает с одним проектом за раз.
 
 **Для нескольких:**
 
 ```bash
 for project in ~/Projects/*; do
   [ -d "$project/.git" ] || continue
-  init-opencode "$project"
+  init-okf "$project"
 done
 ```
 
@@ -465,10 +477,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Clone template
         run: git clone <repo-url> /tmp/opencode-templates
-      - name: Install init-opencode
-        run: ln -s /tmp/opencode-templates/bin/init-opencode /usr/local/bin/
+      - name: Install init-okf
+        run: ln -s /tmp/opencode-templates/bin/init-okf /usr/local/bin/
       - name: Update bundle
-        run: init-opencode --update .
+        run: init-okf --update .
       - name: Check for changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -485,30 +497,30 @@ jobs:
 **Обычно не нужно.** Bundle — локальный. Но для команды, где все используют один шаблон, — полезно.
 ### 17.17 Тестирование скрипта
 
-Перед релизом новой версии — протестируйте `init-opencode`
+Перед релизом новой версии — протестируйте `init-okf`
 **Базовый сценарий:**
 ```bash
 # Чистый install
 mkdir /tmp/test1
-init-opencode /tmp/test1
+init-okf /tmp/test1
 ls /tmp/test1/.opencode/
 cat /tmp/test1/.opencode/.template-version
 # Diff (ничего не должно меняться)
-init-opencode --diff /tmp/test1
+init-okf --diff /tmp/test1
 # → no differences
 # Update (ничего не должно меняться)
-init-opencode --update /tmp/test1
+init-okf --update /tmp/test1
 # → nothing to update
 # Симулировать изменение в template
 echo "# New line" >> template/_codestyle.md
 # Diff должен показать изменение
-init-opencode --diff /tmp/test1
+init-okf --diff /tmp/test1
 # Update должен применить
-init-opencode --update /tmp/test1
+init-okf --update /tmp/test1
 grep "New line" /tmp/test1/.opencode/_codestyle.md
 # Проверить, что NEVER-файлы не тронуты
 echo "# Custom" >> /tmp/test1/.opencode/_decisions.md
-init-opencode --update /tmp/test1
+init-okf --update /tmp/test1
 grep "Custom" /tmp/test1/.opencode/_decisions.md
 # → должен остаться
 ```
@@ -528,7 +540,7 @@ grep "Custom" /tmp/test1/.opencode/_decisions.md
 Может перезаписать кастомизированные файлы;
 
 **Anti-pattern 2: игнорировать бэкап**
-`init-opencode` создаёт `.opencode.bak.*`. Не удаляйте сразу — проверьте;
+`init-okf` создаёт `.opencode.bak.*`. Не удаляйте сразу — проверьте;
 
 **Anti-pattern 3: копия скрипта вместо symlink**
 Обновление скрипта не подхватится. Используйте symlink;
@@ -546,11 +558,11 @@ grep "Custom" /tmp/test1/.opencode/_decisions.md
 Пользователи столкнутся с багами;
 
 **Anti-pattern 8: зависеть от `$HOME/Projects/opencode-templates`**
-Используйте `OPENCODE_TEMPLATE_REPO`;
+Используйте `OKF_TEMPLATE_REPO` (legacy: `OPENCODE_TEMPLATE_REPO`);
 ### 17.19 Связь с другими файлами
 
 ```text
-init-opencode
+init-okf
     │
     ├─→ template/           (что копируется)
     ├─→ VERSION             (версия)
@@ -564,25 +576,25 @@ init-opencode
 ### 17.20 Упражнение
 
 **Часть 1: установка**
-Если ещё не установили `init-opencode`:
+Если ещё не установили `init-okf`:
 1. Клонируйте репозиторий шаблонов;
 2. Создайте symlink;
 3. Проверьте `--help`;
 
 **Часть 2: тестирование**
 Создайте тестовый проект. Прогоните:
-1. `init-opencode /tmp/test-project`;
+1. `init-okf /tmp/test-project`;
 2. Проверьте структуру;
-3. `init-opencode --diff /tmp/test-project` — должно быть `no differences`;
+3. `init-okf --diff /tmp/test-project` — должно быть `no differences`;
 4. Измените что-то в `template/`;
-5. `init-opencode --diff /tmp/test-project` — покажет изменения;
-6. `init-opencode --update /tmp/test-project`;
+5. `init-okf --diff /tmp/test-project` — покажет изменения;
+6. `init-okf --update /tmp/test-project`;
 
 **Часть 3: аудит вашего репозитория**
 1. **VERSION** — актуальна?
 2. **NEVER_OVERWRITE** — все файлы на месте? Ничего не забыли?
 3. **ALWAYS_OVERWRITE** — все файлы на месте?
-4. **README** — упоминает `init-opencode`?
+4. **README** — упоминает `init-okf`?
 ### 17.21 Что дальше
 
 В следующей главе — **Extending the bundle**. Как добавлять новые файлы, типы, изменять структуру. Что делать, когда стандартного набора не хватает.
@@ -606,7 +618,7 @@ init-opencode
 2. Новая директория (metrics/, incidents/, ...)
 3. Новый type в frontmatter
 4. Новая секция в существующем файле
-5. Новое правило в init-opencode
+5. Новое правило в init-okf
 ```
 
 Разберём каждый тип
@@ -638,7 +650,7 @@ type: <name>
 title: "<Title>"
 description: "<one-line>"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [<name>]
 ---
@@ -654,14 +666,14 @@ tags: [<name>]
 | [_<name>.md](_<name>.md) | <when to read> |
 ```
 
-**4. Обновить `init-opencode`**
+**4. Обновить `init-okf`**
 Добавить в `ALWAYS_OVERWRITE` (или `NEVER` — зависит от типа)
 
 **5. Обновить словарь `type`**
 В README: `| <name> | _<name>.md |`
 
 **6. Обновить `VERSION`**
-Minor bump: `v0.1.0 → v0.2.0`
+Minor bump: `0.3.0 → 0.4.0`
 
 **7. Обновить README_en.md и README_ru.md**
 В секции `Template files` — в соответствующую группу
@@ -673,7 +685,7 @@ type: api
 title: "Public API"
 description: "Public methods, commands, and endpoints"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [api, reference]
 ---
@@ -749,7 +761,7 @@ type: <name>-index
 title: "<Title>"
 description: "<one-line>"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [<name>, index]
 ---
@@ -767,7 +779,7 @@ tags: [<name>, index]
 **4. Создать шаблон `_<name>.md`**
 **5. Обновить `AGENTS.md`**
 	Добавить в reference files или в Issue workflow
-**6. Обновить `init-opencode`**
+**6. Обновить `init-okf`**
 	Добавить директорию в `EMPTY_DIRS`
 **7. Обновить `.gitignore` внутри `.opencode/`**
 	Добавить `<name>/*.md` с исключениями для `index.md` и `_<name>.md`
@@ -783,18 +795,8 @@ tags: [<name>, index]
 │   └── 2026-08-20-api-outage.md
 ```
 
-**`incidents/index.md`:**
+**`incidents/index.md`** (без frontmatter — subdirectory index):
 ```markdown
----
-type: incidents-index
-title: "Incidents"
-description: "Post-mortem records"
-generated:
-  by: human:<your-name>
-  at: 2026-09-21T10:30:00Z
-tags: [incidents, index]
----
-
 # Incidents
 
 Post-mortem records for past incidents. For runbooks (procedures),
@@ -813,11 +815,12 @@ see `runbooks/`
 ---
 type: postmortem
 title: "<incident title>"
-incident-date: <YYYY-MM-DD>
-severity: P0 | P1 | P2
-status: draft | final
+status: draft
+x-okf-bundle-state: final
+x-okf-bundle-incident-date: 2026-09-15
+x-okf-bundle-severity: P0
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [postmortem, <area>]
 ---
@@ -865,19 +868,19 @@ tags: [postmortem, <area>]
 
 **Когда:** есть категория концептов, для которой нет подходящего типа в словаре.
 **Примеры:**
-- `type: runbook-index` — уже есть;
-- `type: postmortem` — новый;
+- `type: runbook` — уже есть;
+- `type: postmortem` — новый;
 - `type: metrics` — новый;
 - `type: experiment` — новый;
 
 **Когда НЕ создавать:**
 - Если есть близкий. `project-summary` vs `summary`;
 - Если это разовый файл. Не плодите типы ради одного файла;
-- Если можно обойтись без `type`. Но OKF требует `type` в каждом файле;
+- `type` обязателен для каждого concept document (`.md` с frontmatter); reserved `index.md`/`log.md` — без frontmatter и `type`;
 #### Как добавить
 
 **1. Выбрать имя.**
-Осмысленное, короткое, в нижнем регистре. С дефисами если нужно: `runbook-index`
+Осмысленное, короткое, в нижнем регистре. С дефисами если нужно: `project-summary`
 
 **2. Использовать в frontmatter нового файла.**
 
@@ -895,7 +898,7 @@ Minor bump
 - Существительные: `postmortem`, `finding`, `playbook`;
 - Единственное число: `runbook`, а не `runbooks`;
 - Одно слово где возможно: `ci`, не `continuous-integration`;
-- Дефисы для составных: `runbook-index`, `project-summary`;
+- Дефисы для составных: `spec-reference`, `project-summary`;
 
 **Не используйте:**
 - Глаголы: `decision-log` — существительное, ок. `log-decision` — плохо;
@@ -904,13 +907,13 @@ Minor bump
 #### Список типов в шаблоне
 Текущий словарь (26 типов):
 ```text
-project-context, index, log, meta, spec-reference,
-architecture, setup, env, codestyle, commands, files, glossary,
-security, troubleshooting, ci, decision-log, backlog, worklog, templates,
-analysis-index, finding, runbook-index, runbook,
-project-summary, playbook, pr
+project-context, meta, spec-reference, api, architecture, setup, env,
+codestyle, commands, files, glossary, security, troubleshooting, ci,
+decision-log, backlog, worklog, templates, testing, release, performance,
+finding, runbook, project-summary, playbook, pr
 ```
-**Не создавайте новый тип, если можно использовать существующий.** Например, `postmortem`— новое, но если у вас один post-mortem в год — используйте `type: finding` или `type: log`
+Reserved-файлы `index.md` и `log.md` в словарь `type` не входят: они не concepts.
+**Не создавайте новый тип, если можно использовать существующий.** Например, `postmortem` — новое, но если у вас один post-mortem в год — используйте `type: finding`
 ### 18.6 Тип 4: новая секция в существующем файле
 
 **Самый частый тип расширения.** Не новый файл, не новый тип — просто новая секция.
@@ -928,7 +931,7 @@ project-summary, playbook, pr
 
 **1. Добавить секцию в `template/_<file>.md`**
 **2. Обновить `VERSION`**
-	Patch bump: `v0.1.0 → v0.1.1`
+	Patch bump: `0.3.0 → 0.3.1`
 **3. Commit, push**
 #### Пример: Commit format в `_codestyle.md`
 
@@ -950,7 +953,7 @@ Types:
 - `fix: handle nil input in Session#load`
 ```
 **Польза:** агент будет писать коммиты в правильном формате.
-### 18.7 Тип 5: новое правило в `init-opencode`
+### 18.7 Тип 5: новое правило в `init-okf`
 
 **Когда:** меняется поведение installer'а.
 **Примеры:**
@@ -960,7 +963,7 @@ Types:
 - Добавить новую опцию
 #### Как добавить
 
-**1. Отредактировать `bin/init-opencode`**
+**1. Отредактировать `bin/init-okf`**
 **2. Протестировать.** См. Chapter 17.17
 **3. Обновить `VERSION`**
 	Minor или major — в зависимости от breaking
@@ -1000,7 +1003,7 @@ type: api
 title: "Public API"
 description: "Public methods, commands, and endpoints"
 generated:
-  by: human:<your-name>
+  by: human:<id>
   at: 2026-09-21T10:30:00Z
 tags: [api, reference]
 ---
@@ -1030,9 +1033,9 @@ semver. Everything else is internal
 | ------------------ | ----------------------------------------- |
 | [_api.md](_api.md) | Public API — methods, commands, endpoints |
 ```
-#### Шаг 3: обновить init-opencode
+#### Шаг 3: обновить init-okf
 
-В `bin/init-opencode`:
+В `bin/init-okf`:
 ```bash
 ALWAYS_OVERWRITE=(
   ...
@@ -1042,7 +1045,7 @@ ALWAYS_OVERWRITE=(
 ```
 #### Шаг 4: обновить VERSION
 ```text
-v0.2.0 → v0.3.0
+0.3.0 → 0.4.0
 ```
 Minor bump: новый файл.
 #### Шаг 5: обновить README
@@ -1076,8 +1079,8 @@ git push
 
 ```bash
 cd ~/Projects/my-app
-init-opencode --diff .   # покажет новый файл
-init-opencode --update . # применит
+init-okf --diff .   # покажет новый файл
+init-okf --update . # применит
 ```
 **Готово.** Новый файл появился во всех проектах при следующем update.
 ### 18.9 Расширение в проекте (без изменения шаблона)
@@ -1088,7 +1091,7 @@ init-opencode --update . # применит
 **Что делать:**
 	**1. Создать файл прямо в `.opencode/`**
 	**2. Добавить в `AGENTS.md` этого проекта**
-	**3. Не добавлять в `init-opencode`**
+	**3. Не добавлять в `init-okf`**
 
 **Проблема:** при следующем `--update` файл не тронется (его нет в списках), но и `AGENTS.md`**будет перезаписан** (он в ALWAYS).
 **Решение:** создайте `AGENTS.local.md` и ссылайтесь на него из `AGENTS.md`:
@@ -1111,7 +1114,7 @@ Project-specific extensions:
 **Anti-pattern 3: плодить типы**
 10 новых типов за месяц. Никто не запомнит. Используйте существующие.
 
-**Anti-pattern 4: не обновлять `init-opencode`**
+**Anti-pattern 4: не обновлять `init-okf`**
 Добавили файл, не добавили в списки. Пользователи его не получат.
 
 **Anti-pattern 5: не обновлять `VERSION`**
@@ -1141,7 +1144,7 @@ Bundle — для знаний. Код — отдельно.
 **3. Документирование**
 	`AGENTS.md`, README, словарь типов — всё обновлено.
 **4. Тестирование.**
-	`init-opencode` протестирован.
+	`init-okf` протестирован.
 **5. Обратная совместимость**
 	Minor bump для новых файлов, major для переименований.
 **6. Эволюция, не революция**
@@ -1156,7 +1159,7 @@ Bundle — для знаний. Код — отдельно.
  AGENTS.md    _meta.md      README
  (навигация)  (расширения)  (документация)
      │
-     └─→ init-opencode
+     └─→ init-okf
               │
               ▼
          .opencode/
@@ -1183,7 +1186,7 @@ Bundle — для знаний. Код — отдельно.
 Добавьте **один** новый reference file в свой шаблон:
 1. Создайте `template/_<name>.md`
 2. Обновите `AGENTS.md`
-3. Обновите `init-opencode`
+3. Обновите `init-okf`
 4. Обновите `VERSION`
 5. Обновите README
 6. Обновите `_meta.md`
@@ -1299,7 +1302,7 @@ Bundle — для знаний. Код — отдельно.
 - Bundle не самодостаточен
 
 **Как лечить:**
-- Использовать `init-opencode` — он ставит полный bundle
+- Использовать `init-okf` — он ставит полный bundle
 - Если ручная установка — не забывать про `issue/`, `playbook/`, `pr/`, `analysis/`, `runbooks/`, `archive/`
 ### 19.4 Content anti-patterns
 
@@ -1583,7 +1586,7 @@ Bundle — для знаний. Код — отдельно.
 **Как лечить:**
 
 - Для major изменений — **migration guide**
-- `init-opencode --migrate` — опциональный режим
+- `init-okf --migrate` — опциональный режим
 - Или — предоставить скрипт миграции
 ### 19.8 Мета-anti-pattern: слишком серьёзно
 
@@ -1975,71 +1978,94 @@ OKF подчёркивает: знаний должно быть **ровно �
 ### 20.8 Принцип 6: OKF как фундамент
 
 #### Идея
-**Bundle следует OKF.** Не полностью, но по духу.
-OKF — открытый формат от Google Cloud. Минимализм, markdown + frontmatter, никакой центральной схемы.
+**Bundle следует OKF v0.3.** Это открытый формат для представления знаний в
+Markdown-файлах с YAML frontmatter: минимализм, отсутствие центрального
+реестра схем и обязательного инструментария.
+
 #### Почему именно OKF
 **Простота**
 - Markdown + YAML
-- Читается `cat`
-- Копируется `git clone`
+- Читается `cat`
+- Копируется `git clone`
+
 **Портативность**
 - Не привязан к инструменту
 - Работает с любым редактором
 - Переносится между системами
+
 **Стандарт**
-- Google Cloud
-- Открытый
-- Стабильная спека
+- Open Knowledge Format с явной политикой версионирования
+- Открытая спецификация
+
 **Расширяемость**
-- OKF явно разрешает добавление полей
+- OKF разрешает extension-ключи; наши именуются `x-okf-bundle-*`
 - Не требует центральной регистрации типов
+
 #### Что взято из OKF
 **Структура bundle**
-- `index.md`, `log.md` — резервированные имена
-- Concept documents — остальные файлы
-**Frontmatter**
-- Обязательное поле `type`
-- Рекомендуемые: `title`, `description`, `resource`, `tags`
-**Cross-linking**
-- Markdown-ссылки между концептами
-- Ссылка утверждает «наличие отношения»
-**Citations**
-- `## Citations` — конвенциональная секция
-**Толерантность**
-- Не отвергать bundle из-за неизвестных полей
-- Битые ссылки — допустимы
-#### Что добавлено поверх OKF
-**`AGENTS.md` вместо `index.md`**
-- OKF использует `index.md`
-- OpenCode читает `AGENTS.md`
-- Мы используем `AGENTS.md` + `index.md` как указатель
+- `index.md` (root: metadata + оглавление; subdir: без frontmatter) и `log.md`
+  (без frontmatter, `## YYYY-MM-DD`) — reserved-имена
+- Concept document — `.md` с frontmatter и непустым `type`; не-`.md` — assets
 
-**`_*.md` префикс**
+**Frontmatter**
+- Обязательное поле `type` для concept document
+- Recommended: `title`, `description`, `resource`, `tags`
+- Trust/lifecycle: `generated`, `verified` (current events), `status`,
+  `stale_after`, `sources`, `usage_window`, `superseded_by`
+- Timestamps: RFC 3339 (date-time с offset или date-only)
+
+**Ссылки и пути**
+- Markdown-ссылки; bare path резолвится от директории файла, leading `/` — от
+  корня bundle, URL-схема — абсолютный URL
+- Битые ссылки допустимы
+
+**Конформность и толерантность**
+- Frontmatter парсится как YAML mapping; reserved-файлы согласованы при наличии
+- Consumer не отвергает bundle из-за отсутствующих optional-полей, неизвестных
+  `type`/ключей, битых ссылок или отсутствующего `index.md`
+
+#### Что добавлено поверх OKF
+**`AGENTS.md` как project context**
+- OpenCode читает `.opencode/AGENTS.md` автоматически
+- Для Claude Code/Codex/Cursor/Copilot — опциональные корневые адаптеры
+  (`init-okf --adapters`), не создаются по умолчанию
+
+**`_*.md` префикс**
 - Конвенция из SASS/Jekyll
 - Служебные файлы помечаются
 
-**`WORK_LOG.md`**
-- Аналог OKF `log.md`
-- Но локальный
+**`WORK_LOG.md` и `log.md`**
+- `WORK_LOG.md` — локальный журнал сессий (не коммитится)
+- `log.md` — валидный user-owned OKF-лог (`## YYYY-MM-DD`, новые сверху)
+
+**Ключи `x-okf-bundle-*`**
+- state, severity, issue, last-tested, incident-date
 
 **Директории**
-- `issue/`, `playbook/`, `pr/`, `analysis/`, `runbooks/`, `archive/`
-- OKF не запрещает — мы добавляем
+- `issue/`, `playbook/`, `pr/`, `analysis/`, `runbooks/`, `archive/`
 
-**Расширенный словарь `type`**
-- 26 типов
-- Специфичны для нашей задачи
+**Расширенный словарь `type`**
+- 26 типов, включая project-specific и workflow-артефакты
+
 #### Ловушка
 **Строгая OKF-конформность**
-Пытаться соответствовать **всем** требованиям OKF. Результат — `AGENTS.md` как `index.md`, отказ от `_*.md` префикса.
-**Правильно:** OKF-вдохновлённый, а не строго конформный
+Пытаться соответствовать всем требованиям OKF формально, не думая о смысле.
+Результат — бесполезный bundle, состоящий из формальностей.
+
+**Правильно:** быть conformant v0.3 и сохранять практическую пользу.
+
 **Игнорирование OKF**
 «Свой формат лучше». Результат — изобретение велосипеда, потеря портативности.
-**Правильно:** следовать духу OKF
+
+**Правильно:** следовать OKF и документировать только реальные расширения.
+
 #### Что это НЕ значит:
-**Не значит «OKF — догма».** OKF можно нарушать, если есть причина.
-**Не значит «OKF идеален».** У OKF есть слабости (нет стандартных типов, нет валидации).
-**Не значит «нельзя отклоняться».** Можно. Мы отклоняемся в нескольких местах.
+**Не значит «OKF — догма».** Отклонения возможны, если они осмыслены и
+задокументированы.
+**Не значит «OKF идеален».** У OKF есть границы применимости (нет стандартной
+таксономии типов, runtime-протокола аттестации).
+**Не значит «нельзя расширять».** Можно и нужно — через namespace `x-*`.
+
 ### 20.9 Как принципы связаны
 
 Принципы не независимы. Они **поддерживают** друг друга.
@@ -2115,7 +2141,7 @@ HIPAA, PCI-DSS. Нужны формальные процедуры, аудит, 
 
 Part IV закончен. Мы разобрали:
 
-- **Chapter 17.** `init-opencode`: install and update
+- **Chapter 17.** `init-okf`: install and update
 
 - **Chapter 18.** Extending the bundle
 

@@ -1,3 +1,7 @@
+---
+okf_version: "0.3"
+---
+
 # Index
 
 This directory is an OKF bundle. See [_meta.md](_meta.md) for what it is
@@ -34,8 +38,8 @@ See the full list in [AGENTS.md](AGENTS.md#reference-files-lazy-loaded). New top
 
 ## OKF spec
 
-- [SPEC_REFERENCE.md](SPEC_REFERENCE.md) — extract of OKF v0.2
+- [SPEC_REFERENCE.md](SPEC_REFERENCE.md) — extract of OKF v0.3
 
 ## Log
 
-- [log.md](log.md) — pointers to chronological records
+- [log.md](log.md) — chronological OKF log (`## YYYY-MM-DD`, newest first)

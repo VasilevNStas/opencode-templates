@@ -9,14 +9,15 @@ tags: [meta, okf]
 
 # Bundle Meta
 
-This `.opencode/` directory is an [OKF](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) bundle with extensions. It is **local only** — never committed to the project repository
+This `.opencode/` directory is an [OKF](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md) v0.3 bundle with extensions. It is **local only** — never committed to the project repository.
 
 ## What's here
 
 - **Project context** — [AGENTS.md](AGENTS.md), entry point
 - **Reference files** — `_*.md`, lazy-loaded
 - **Dynamic artifacts** — `issue/`, `playbook/`, `pr/`, `analysis/`, `runbooks/`, `archive/`
-- **Work log** — [WORK_LOG.md](WORK_LOG.md), local only
+- **OKF log** — [log.md](log.md), user-owned chronological bundle log
+- **Work log** — [WORK_LOG.md](WORK_LOG.md), local session records
 
 Full index: [index.md](index.md)
 
@@ -29,46 +30,76 @@ Full index: [index.md](index.md)
 
 Version details also in [`.template-version`](.template-version) (machine-readable)
 
-## OKF base + extensions
+## OKF v0.3 base + extensions
 
-This bundle follows OKF v0.2 with the following extensions:
+This bundle follows OKF v0.3 with the following extensions:
 
 | Extension                  | What we added                                                                                                      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `AGENTS.md` as entry point | OKF uses `index.md`; we use `AGENTS.md` and provide `index.md` as a pointer                                        |
+| `AGENTS.md` as entry point | Project context entry point alongside the reserved `index.md`                                                      |
 | `_*.md` naming             | Prefix `_` marks reference files (partials)                                                                        |
-| `WORK_LOG.md`              | Local work log, analogous to OKF's `log.md`                                                                        |
+| `x-okf-bundle-*` keys      | Namespaced extension keys: state, severity, issue, last-tested, incident-date                                      |
+| `WORK_LOG.md`              | Local session work log, separate from the OKF log                                                                  |
+| `log.md`                   | Valid OKF log, user-owned, date-grouped (`## YYYY-MM-DD`)                                                          |
 | Subdirectories             | `issue/`, `playbook/`, `pr/`, `analysis/`, `runbooks/`, `archive/` for dynamic content                             |
 | Custom `type` values       | `project-context`, `setup`, `worklog`, `backlog`, `decision-log`, `testing`, `api`, `release`, `performance`, etc. |
+
+The bundle-root [index.md](index.md) declares `okf_version: "0.3"` in its frontmatter. Custom keys use the `x-okf-bundle-<name>` namespace so future OKF versions never collide with them.
+
+Subdirectory `index.md` files and `log.md` have no frontmatter, per OKF v0.3.
 
 Local extract of the spec: [SPEC_REFERENCE.md](SPEC_REFERENCE.md).
 
 ## How to update
 
-If this bundle was installed via `init-opencode`:
+If this bundle was installed via `init-okf` (legacy alias: `init-opencode`):
 
 ```bash
 # From the project root
-init-opencode --update <project-dir>
+init-okf --update <project-dir>
 ```
 
-- **Never overwritten:** `WORK_LOG.md`, `_backlog.md`, `_concepts.md`,
-  `_decisions.md`, and dynamic artifacts you create in `issue/`, `playbook/`,
-  `pr/`, `archive/`, `analysis/`, `runbooks/`
-- **Always overwritten:** `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`,
-  `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`,
-  `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`,
-  `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`,
-  `_worklog.md`, `analysis/index.md`, `analysis/_finding.md`,
-  `runbooks/index.md`, `runbooks/_runbook.md`
+- **Never overwritten (user-owned):** `WORK_LOG.md`, `_backlog.md`,
+  `_concepts.md`, `_decisions.md`, `log.md`
+- **Always overwritten (template-owned):** `AGENTS.md`, `index.md`,
+  `SPEC_REFERENCE.md`, `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`,
+  `_env.md`, `_files.md`, `_glossary.md`, `_meta.md`, `_performance.md`,
+  `_release.md`, `_security.md`, `_setup.md`, `_templates.md`, `_testing.md`,
+  `_troubleshooting.md`, `_worklog.md`, `analysis/index.md`,
+  `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`
+- Files you create elsewhere (for example `issue/*`, `playbook/*`, `pr/*`,
+  `archive/*`, or additional analysis/runbook files) are not touched by
+  `--update`.
+- `--update` preserves the existing frontmatter of the bundle-root
+  `index.md`, as OKF v0.3 requires when an index is regenerated.
 - **Diff preview:**
+
   ```bash
-  init-opencode --diff <project-dir>
+  init-okf --diff <project-dir>
   ```
+
+## Other agent harnesses
+
+OpenCode discovers `.opencode/AGENTS.md` automatically. For Claude Code,
+Codex, Cursor, Copilot, and other AGENTS.md-aware tools, create optional
+root adapters:
+
+```bash
+init-okf --adapters <project-dir>
+```
+
+This adds a managed pointer block to root `AGENTS.md` and `CLAUDE.md`
+without overwriting existing content. Remove it with:
+
+```bash
+init-okf --remove-adapters <project-dir>
+```
 
 ## Rules
 
 - **Never commit** this directory. See [`.gitignore`](.gitignore) and
-  project's `.git/info/exclude`
+  the project's `.git/info/exclude`
 - **Never put secrets** in any file here. See [_security.md](_security.md)
 - **Update `generated.at`** in a file's frontmatter whenever you edit it
+- **Use `x-okf-bundle-*`** for custom frontmatter keys; consumers must keep
+  unknown extension keys

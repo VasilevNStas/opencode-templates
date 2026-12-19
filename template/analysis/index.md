@@ -1,12 +1,3 @@
----
-type: analysis-index
-title: "Analysis Results"
-description: "Index of analysis findings for this project"
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
-status: draft
-tags: [analysis, index]
----
-
 # Analysis
 
 Results of deep analysis: findings, risks, refactoring ideas. Each report is

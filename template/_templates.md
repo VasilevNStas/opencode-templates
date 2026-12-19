@@ -29,10 +29,11 @@ After the PR is merged, move all three to `archive/`
 ```markdown
 ---
 type: project-summary
-issue: "#<N>"
+x-okf-bundle-issue: "#<N>"
 title: "<title>"
-status: draft | in-progress | completed
-generated: { by: human:<id>, at: <YYYY-MM-DD> }
+status: draft
+x-okf-bundle-state: in-progress
+generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
 tags: [<tag>]
 ---
 
@@ -80,10 +81,11 @@ tags: [<tag>]
 ````markdown
 ---
 type: playbook
-issue: "#<N>"
+x-okf-bundle-issue: "#<N>"
 title: "<title>"
-status: draft | in-progress | completed
-generated: { by: human:<id>, at: <YYYY-MM-DD> }
+status: draft
+x-okf-bundle-state: in-progress
+generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
 tags: [<tag>]
 ---
 
@@ -123,10 +125,11 @@ tags: [<tag>]
 ```markdown
 ---
 type: pr
-issue: "#<N>"
+x-okf-bundle-issue: "#<N>"
 title: "<PR title>"
-status: draft | ready-for-review | in-review | merged
-generated: { by: human:<id>, at: <YYYY-MM-DD> }
+status: draft
+x-okf-bundle-state: in-review
+generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
 ---
 
 ## Description
@@ -158,6 +161,10 @@ Fixes #<N>
 ---
 
 ## Lifecycle
+
+`status` uses the OKF lifecycle values (`draft`, `stable`, `deprecated`).
+Workflow stage is stored separately in `x-okf-bundle-state` (for example
+`in-progress`, `in-review`, `merged`).
 
 1. **Start** — create `issue/PROJECT_SUMMARY_<N>.md` and
    `playbook/PLAYBOOK_<N>.md` from templates above

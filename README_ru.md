@@ -1,6 +1,6 @@
-# OpenCode Project Template
+# OKF Project Template
 
-Полное руководство по `.opencode/` — локальному knowledge bundle для работы с AI-агентом через [OpenCode](https://opencode.ai)
+Полное руководство по `.opencode/` — локальному OKF v0.3 knowledge bundle для AI-агентов (OpenCode, Claude Code, Codex, Cursor, Copilot и других)
 
 ---
 ## Содержание
@@ -16,7 +16,7 @@
 - [Словарь `type`](#<словарь%20type>)
 - [Использование](#использование)
 - [Сценарии работы](#<сценарии%20работы>)
-- [init-opencode](#init-opencode)
+- [init-okf](#init-okf)
 - [Предостережения](#предостережения)
 - [FAQ](#faq)
 - [Философия](#философия)
@@ -25,7 +25,7 @@
 
 ## Что это и зачем
 
-Когда AI-агент работает с проектом через OpenCode (либо другого Агента), он читает `AGENTS.md` (`CLAUDE.md`).
+Когда AI-агент работает с проектом, он читает инструкции из `AGENTS.md` или файла конкретного харнеса (`CLAUDE.md`, `GEMINI.md`).
 Проблема в том, что разработчики кладут туда **всё подряд** — архитектуру, code style, CI-таблицы, списки файлов, историю решений. Файл раздувается до 500–600 строк, из которых в каждый момент нужны 50. Остальное — шум, который потребляет токены и отвлекает Агента.
 
 Этот шаблон решает проблему через **ленивую загрузку** (**lazy loading**):
@@ -72,11 +72,11 @@ Bundle — **локальный**, никогда не коммитится в �
 
 **Open Knowledge Format** — открытый формат от Google Cloud для представления знаний в виде markdown-файлов с YAML frontmatter.
 
-Каждый файл — **concept document**. У него две части:
+`.md`-файл является **concept document**, только если у него есть YAML frontmatter с непустым `type`. `.md` без frontmatter или `type` — не concept (например, `index.md` поддиректорий и `log.md`); не-`.md` файлы — assets. У concept document две части:
 1. **Frontmatter** — метаданные (обязательное поле `type`);
 2. **Body** — markdown с содержимым;
 
-Bundle следует OKF v0.2 **с расширениями** (см. раздел [OKF и этот шаблон](#okf%20и%20этот%20шаблон)).
+Bundle следует OKF v0.3 **с расширениями** (см. раздел [OKF и этот шаблон](#okf%20и%20этот%20шаблон)).
 ### Lazy vs eager
 
 | Eager (всё сразу)             | Lazy (по запросу)            |
@@ -88,17 +88,16 @@ Bundle следует OKF v0.2 **с расширениями** (см. разде
 ---
 ## Как это работает
 
-### Иерархия AGENTS.md
+### Точки входа агентов
 
-OpenCode при старте сессии собирает `AGENTS.md` со всех уровней вверх по дереву директорий и склеивает в один контекст:
+OpenCode при старте сессии автоматически читает `.opencode/AGENTS.md` и `AGENTS.md` со всех уровней вверх по дереву (включая `~/.config/opencode/AGENTS.md` как глобальные правила).
 
-```
-~/.config/opencode/AGENTS.md                  ← глобальные правила
-~/Projects/<org>/.opencode/AGENTS.md          ← правила организации
-~/Projects/<org>/<repo>/.opencode/AGENTS.md   ← правила репозитория
-```
+Другие харнесы используют свои файлы:
+- Codex, Copilot, Cursor/Grok Build и другие AGENTS.md-совместимые инструменты читают `AGENTS.md` в корне;
+- Claude Code читает `CLAUDE.md` (и `.claude/CLAUDE.md`); если CLAUDE-файла нет на пути — читает `AGENTS.md` в корне;
+- Gemini CLI по умолчанию читает `GEMINI.md`; добавьте `AGENTS.md` в `context.fileName` в настройках.
 
-Ничего указывать вручную не нужно — OpenCode делает это сам.
+`init-okf --adapters <project>` создаёт опциональные managed-блоки в корневых `AGENTS.md` и `CLAUDE.md`, чтобы эти агенты нашли bundle. Без `--adapters` автоматически подключён только OpenCode, корень проекта не меняется.
 ### Как читается bundle
 
 1. Открывается `AGENTS.md` — точка входа;
@@ -129,10 +128,10 @@ OpenCode при старте сессии собирает `AGENTS.md` со вс
 ├── .gitignore                    ← защита от коммита
 ├── .template-version             ← версия шаблона (machine-readable)
 │
-├── index.md                      ← OKF entry point
-├── log.md                        ← OKF log pointer
+├── index.md                      ← OKF метаданные bundle + оглавление
+├── log.md                        ← OKF хронологический лог (user-owned)
 ├── AGENTS.md                     ← главный файл
-├── SPEC_REFERENCE.md             ← выдержка из OKF v0.2
+├── SPEC_REFERENCE.md             ← выдержка из OKF v0.3
 │
 ├── _concepts.md                  ← архитектура
 ├── _setup.md                     ← локальный запуск
@@ -177,8 +176,8 @@ OpenCode при старте сессии собирает `AGENTS.md` со вс
 | Файл        | Роль                                      | Длина       |
 | ----------- | ----------------------------------------- | ----------- |
 | `AGENTS.md` | Точка входа. Контекст проекта + навигация | 60–90 строк |
-| `index.md`  | OKF-индекс bundle                         | ~35 строк   |
-| `log.md`    | Указатель на хронологические логи         | ~20 строк   |
+| `index.md`  | OKF метаданные bundle + индекс             | ~45 строк   |
+| `log.md`    | OKF хронологический лог (user-owned)       | ~10 строк   |
 
 ### Onboarding — понимание проекта
 
@@ -225,7 +224,7 @@ OpenCode при старте сессии собирает `AGENTS.md` со вс
 
 | Файл                | Роль                 |
 | ------------------- | -------------------- |
-| `SPEC_REFERENCE.md` | Выдержка из OKF v0.2 |
+| `SPEC_REFERENCE.md` | Выдержка из OKF v0.3 |
 | `.gitignore`        | Защита от коммита    |
 | `.template-version` | Версия шаблона       |
 
@@ -326,47 +325,52 @@ _decisions.md ─────→ _backlog.md       (Follow-up → task)
 
 ### Что такое OKF
 
-**Open Knowledge Format** — открытый формат от Google Cloud для представления знаний. Минимализм: нет центрального реестра схем, нет обязательного tooling.
+**Open Knowledge Format v0.3** — открытый стандарт для представления знаний в виде markdown-файлов с YAML frontmatter. Минимализм: нет центрального реестра схем, нет обязательного tooling.
 
 Полная спецификация:
-[SPEC.md](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+[SPEC.md](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
 Локальная выдержка: [`SPEC_REFERENCE.md`](SPEC_REFERENCE.md)
-### Что мы взяли из OKF
 
-| Концепция OKF     | В нашем шаблоне                                                |
-| ----------------- | -------------------------------------------------------------- |
-| Bundle            | Вся `.opencode/` директория                                    |
-| Concept document  | Каждый `_*.md` файл                                            |
-| YAML frontmatter  | Блок `---` с `type`, `title`, `description`                    |
-| `type` (REQUIRED) | `project-context`, `architecture`, `ci`, ...                   |
-| Cross-linking     | Относительные markdown-ссылки между файлами                    |
-| `sources:`        | Провенанс в frontmatter (вместо deprecated body `# Citations`) |
-| `index.md`        | Наш `index.md` — OKF entry point                               |
-| `log.md`          | Наш `log.md` — указатель на логи                               |
+### Что мы используем из OKF
+
+| Концепция OKF      | В нашем шаблоне |
+| ------------------ | --------------- |
+| Bundle             | Вся директория `.opencode/` |
+| Concept document   | Любой `.md` с frontmatter и непустым `type` (не-concept `.md` и assets допустимы) |
+| YAML frontmatter   | Блок `---`, YAML 1.2 core schema, `type` обязателен для concepts |
+| Trust и lifecycle  | `generated`, current-события `verified`, `status`, `stale_after` |
+| Провенанс          | `sources:` во frontmatter + Markdown footnotes по `sources[].id`; body `# Citations` отсутствует |
+| Пути и ссылки      | Bare-путь резолвится от файла-источника; ведущий `/` — от корня bundle; URL-схемы абсолютны |
+| Reserved-файлы     | Root `index.md` может нести metadata (`okf_version: "0.3"`); subdir `index.md` и `log.md` без frontmatter |
+| `sources:`         | Провенанс: обязательный `resource`, опциональные credibility signals и `usage_window` |
+| Расширения         | Ключи `x-<producer>-<name>`; мы используем `x-okf-bundle-*` |
 
 ### Что мы добавили поверх OKF
 
-| Расширение                              | Зачем                                      |
-| --------------------------------------- | ------------------------------------------ |
-| `AGENTS.md` как entry point             | OpenCode читает именно его при старте      |
-| Префикс `_*.md`                         | Визуально маркирует reference files        |
-| Ленивая загрузка                        | Экономия контекста агента                  |
-| `WORK_LOG.md`                           | Локальная хронология (вместо OKF `log.md`) |
-| Директории `issue/`, `playbook/`, `pr/` | Динамические артефакты workflow            |
-| `analysis/`                             | Структурированный вывод анализа            |
-| `runbooks/`                             | Процедуры инцидентов                       |
-| Расширенный словарь `type`              | Специфичные для наших задач типы           |
+| Расширение | Зачем |
+| --- | --- |
+| `AGENTS.md` как project context entry point | OpenCode читает его при старте; опциональные root-адаптеры открывают его другим агентам |
+| Префикс `_*.md` | Визуально маркирует reference files |
+| Ленивая загрузка | Экономия контекста агента |
+| `WORK_LOG.md` | Локальная хронология сессий, отдельно от OKF `log.md` |
+| Ключи `x-okf-bundle-*` | Namespace для state, severity, issue, last-tested, incident-date |
+| Директории `issue/`, `playbook/`, `pr/` | Динамические артефакты workflow |
+| `analysis/` | Структурированный вывод анализа |
+| `runbooks/` | Процедуры инцидентов |
+| Расширенный словарь `type` | Специфичные для наших задач типы |
 
-### Толерантность OKF
+### Конформность и толерантность OKF v0.3
 
-OKF требует, чтобы потребители **не отвергали** bundle из-за:
+Bundle конформен OKF v0.3, если каждый frontmatter-блок парсится как YAML mapping, а каждый reserved-файл (`index.md`, `log.md`) при наличии соответствует структуре спецификации.
+
+Потребители **не должны отвергать** bundle из-за:
 - Отсутствия опциональных полей frontmatter;
 - Неизвестных значений `type`;
 - Неизвестных дополнительных ключей frontmatter;
 - Битых cross-ссылок;
-- Отсутствующих `index.md`;
+- Отсутствующего `index.md`.
 
-Мы следуем этому принципу: bundle остаётся полезным по мере роста, рефакторинга и частичной генерации агентами.
+Неизвестное значение `status` не считается stable; потребители сохраняют и показывают его. Невалидный `stale_after` никогда не считается fresh. Trust tier выводится только из current-событий `verified` (`at >= generated.at`, либо все события при отсутствии `generated`). Мы следуем принципу толерантности: bundle остаётся полезным по мере роста, рефакторинга и частичной генерации агентами.
 
 ---
 ## Словарь `type`
@@ -376,8 +380,6 @@ OKF не регистрирует `type` централизованно, но д
 | `type`            | Файл                           |
 | ----------------- | ------------------------------ |
 | `project-context` | `AGENTS.md`                    |
-| `index`           | `index.md`                     |
-| `log`             | `log.md`                       |
 | `meta`            | `_meta.md`                     |
 | `spec-reference`  | `SPEC_REFERENCE.md`            |
 | `architecture`    | `_concepts.md`                 |
@@ -398,13 +400,13 @@ OKF не регистрирует `type` централизованно, но д
 | `api`             | `_api.md`                      |
 | `release`         | `_release.md`                  |
 | `performance`     | `_performance.md`              |
-| `analysis-index`  | `analysis/index.md`            |
 | `finding`         | `analysis/F-*.md`              |
-| `runbook-index`   | `runbooks/index.md`            |
 | `runbook`         | `runbooks/*.md`                |
 | `project-summary` | `issue/PROJECT_SUMMARY_<N>.md` |
 | `playbook`        | `playbook/PLAYBOOK_<N>.md`     |
 | `pr`              | `pr/PR_<N>.md`                 |
+
+Reserved-файлы `index.md` и `log.md` (корневые, в поддиректориях или вложенные) — не concept documents и не имеют `type`. `.md` без frontmatter или `type` — тоже не concept.
 
 Потребители (в т.ч. агент) должны **толерантно** относиться к неизвестным `type` — это требование OKF. Но производители (мы) стараются не плодить новые без нужды.
 
@@ -414,11 +416,14 @@ OKF не регистрирует `type` централизованно, но д
 ### Быстрый старт
 
 ```bash
-# Установка шаблона в новый проект
-init-opencode ~/Projects/my-app
+# Установка шаблона в новый проект (OpenCode сам читает .opencode/AGENTS.md)
+init-okf ~/Projects/my-app
 
 # Установка в существующий проект
-init-opencode --analyze ~/Projects/existing-repo
+init-okf --analyze ~/Projects/existing-repo
+
+# Добавить корневые адаптеры для Claude Code, Codex, Cursor, Copilot и др.
+init-okf --adapters ~/Projects/my-app
 ```
 
 ### Что делать после инициализации
@@ -429,74 +434,77 @@ init-opencode --analyze ~/Projects/existing-repo
 
 ### Переменные окружения
 
-| Переменная               | По умолчанию                    | Назначение                  |
-| ------------------------ | ------------------------------- | --------------------------- |
-| `OPENCODE_TEMPLATE_REPO` | `~/Projects/opencode-templates` | Путь к репозиторию шаблонов |
+| Переменная               | По умолчанию                    | Назначение |
+| ------------------------ | ------------------------------- | ---------- |
+| `OKF_TEMPLATE_REPO`      | `~/Projects/opencode-templates` | Путь к репозиторию шаблонов (рекомендуется) |
+| `OPENCODE_TEMPLATE_REPO` | —                               | Legacy-алиас для `OKF_TEMPLATE_REPO` |
 
 Переопределите, если клон шаблона лежит в другом месте:
 
 ```bash
-OPENCODE_TEMPLATE_REPO=~/work/opencode-templates \
-  init-opencode ~/Projects/my-app
+OKF_TEMPLATE_REPO=~/work/opencode-templates \
+  init-okf ~/Projects/my-app
 ```
 
 ### Файл версии
 
-В корне репозитория шаблонов лежит файл `VERSION` (например `v0.2.0`). `init-opencode` читает его и пишет `.opencode/.template-version` с метаданными:
+В корне репозитория шаблонов лежит файл `VERSION` (например `0.3.0`). `init-okf` читает его и пишет `.opencode/.template-version` с метаданными:
 
 ```
-version: v0.2.0
-installed: 2026-09-21
+version: 0.3.0
+installed: 2026-12-20
 source: /home/user/Projects/opencode-templates
 ```
 
 `--diff` и `--update` используют этот файл для обнаружения расхождений.
 ### Что перезаписывается
 
-`--update` трогает только файлы из списка «always overwritten».
-Полные списки:
-**Никогда не перезаписываются** (ваши данные):
-- `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`
-- Динамические артефакты, которые вы создаёте сами в `issue/`, `playbook/`,
-  `pr/`, `archive/`, а также прочие файлы в `analysis/`, `runbooks/`
+`--update` трогает только template-owned файлы. Полные списки:
 
-**Всегда перезаписываются** (шаблонные):
-- `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`
+**Никогда не перезаписываются** (user-owned):
+- `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, `log.md`
+
+**Всегда перезаписываются** (template-owned):
+- `AGENTS.md`, `index.md`, `SPEC_REFERENCE.md`
 - `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`,
   `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`,
   `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`,
   `_worklog.md`
 - `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`
 
-Если вы кастомизировали файл из «always overwritten» — скопируйте его под другим именем (например, `_codestyle.local.md`) или перенесите в список «never» в скрипте.
+Динамические файлы, которые вы создаёте в `issue/`, `playbook/`, `pr/`, `archive/`, а также дополнительные файлы в `analysis/` или `runbooks/`, `--update` не трогает.
+
+Если вы кастомизировали template-owned файл — скопируйте его под другим именем (например, `_codestyle.local.md`) или измените списки в скрипте.
 ### Проверка установки
 
 ```bash
 # Проверить, что скрипт доступен
-which init-opencode
+which init-okf
 
 # Пробный прогон в тестовой директории
 mkdir -p /tmp/test-project
-init-opencode /tmp/test-project
+init-okf /tmp/test-project
 ls -la /tmp/test-project/.opencode/
 
 # Сразу после установки update должен ничего не менять
-init-opencode --update /tmp/test-project
+init-okf --update /tmp/test-project
 # → nothing to update
 ```
 ### Обновление
 
 ```bash
 # Посмотреть, что изменится
-init-opencode --diff ~/Projects/my-app
+init-okf --diff ~/Projects/my-app
 
 # Применить обновление
-init-opencode --update ~/Projects/my-app
+init-okf --update ~/Projects/my-app
 ```
 
-**Never overwritten:** `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, а также динамические артефакты, которые вы создаёте сами в `issue/`, `playbook/`, `pr/`, `archive/`, `analysis/`, `runbooks/`.
+**Never overwritten (user-owned):** `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, `log.md`.
 
-**Always overwritten:** `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`, `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`, `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`, `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`, `_worklog.md`, `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`.
+**Always overwritten (template-owned):** `AGENTS.md`, `index.md`, `SPEC_REFERENCE.md`, `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`, `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`, `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`, `_worklog.md`, `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`.
+
+Frontmatter корневого `index.md` сохраняется при обновлении (требование OKF v0.3); тело берётся из шаблона. Существующие adapter-блоки обновляются; новые адаптеры создаются только с `--adapters`.
 
 ---
 ## Сценарии работы
@@ -504,8 +512,8 @@ init-opencode --update ~/Projects/my-app
 ### Сценарий 1: новый проект
 
 ```markdown
-1. init-opencode ~/Projects/my-app
-2. Открываете OpenCode в my-app/
+1. init-okf ~/Projects/my-app
+2. Открываете OpenCode или другой coding agent в my-app/
 3. Говорите: "начинаем новый проект, помоги заполнить шаблон"
 4. Агент задаёт вопросы, заполняет файлы
 5. Вы уточняете
@@ -514,8 +522,8 @@ init-opencode --update ~/Projects/my-app
 ### Сценарий 2: существующий проект
 
 ```markdown
-1. init-opencode --analyze ~/Projects/existing-repo
-2. Открываете OpenCode
+1. init-okf --analyze ~/Projects/existing-repo
+2. Открываете OpenCode или другой coding agent
 3. Говорите: "проанализируй репозиторий и заполни шаблон"
 4. Агент изучает структуру, код, CI
 5. Заполняет все файлы
@@ -584,52 +592,73 @@ init-opencode --update ~/Projects/my-app
 ```
 
 ---
-## init-opencode
+## init-okf
 
-Скрипт `~/.local/bin/init-opencode` копирует шаблон в целевой проект
+Скрипт `~/.local/bin/init-okf` копирует шаблон в целевой проект. `init-opencode` оставлен как legacy-алиас.
+
 ### Использование
 
 ```bash
-# Новый проект
-init-opencode ~/Projects/my-app
+# Новый проект (OpenCode сам читает .opencode/AGENTS.md)
+init-okf ~/Projects/my-app
 
 # Существующий проект
-init-opencode --analyze ~/Projects/existing-repo
+init-okf --analyze ~/Projects/existing-repo
+
+# Установка/обновление с корневыми адаптерами для Claude Code, Codex, Cursor, Copilot и др.
+init-okf --adapters ~/Projects/my-app
+init-okf --update --adapters ~/Projects/my-app
+
+# Удалить adapter-блоки (сохраняет ваш текст)
+init-okf --remove-adapters ~/Projects/my-app
 
 # Обновление
-init-opencode --update ~/Projects/my-app
+init-okf --update ~/Projects/my-app
 
 # Preview изменений
-init-opencode --diff ~/Projects/my-app
+init-okf --diff ~/Projects/my-app
 
 # Справка
-init-opencode --help
+init-okf --help
 ```
 ### Что делает
 
 **Установка:**
 1. Создаёт `.opencode/` в целевой директории;
-2. Если `.opencode/` уже существует — бекапит в `.opencode.bak.<timestamp>;
-3. Копирует `template/` содержимое;
+2. Если `.opencode/` уже существует — бекапит в `.opencode.bak.<timestamp>`;
+3. Копирует `template/`;
 4. Создаёт пустые директории (`issue/`, `playbook/`, `pr/`, `archive/`);
 5. Создаёт `.template-version`;
-6. Выводит следующие шаги;
+6. С `--adapters` — добавляет/обновляет managed-блоки в корневых `AGENTS.md` и `CLAUDE.md`, не затирая существующий текст;
+7. Выводит следующие шаги (включая подсказку про `--adapters`).
 
 **Обновление:**
-1. Читает `.template-version`;
-2. Сравнивает с текущей версией шаблона;
-3. Обновляет «always overwritten» файлы;
-4. Оставляет нетронутыми «never overwritten»;
-5. Обновляет `.template-version`;
+1. Сравнивает template-owned файлы и обновляет изменившиеся;
+2. Сохраняет frontmatter корневого `index.md` (требование OKF v0.3), тело берёт из шаблона;
+3. Оставляет user-owned файлы нетронутыми (`WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, `log.md`);
+4. Обновляет существующие adapter-блоки; новые адаптеры создаёт только с `--adapters`;
+5. Обновляет `.template-version`.
+
+### Мульти-агентные адаптеры
+
+| Агент | Файл входа | Примечание |
+| --- | --- | --- |
+| OpenCode | `.opencode/AGENTS.md` | Автоматически; адаптер не нужен |
+| Codex | корневой `AGENTS.md` | Читает root/nested `AGENTS.md` по умолчанию |
+| Claude Code | `CLAUDE.md` или корневой `AGENTS.md` | Читает root `AGENTS.md`, если нет `CLAUDE.md`; адаптер добавляет `@AGENTS.md` и `@.opencode/AGENTS.md` в `CLAUDE.md` |
+| Cursor/Grok Build, Copilot, другие AGENTS.md-инструменты | корневой `AGENTS.md` | Читают root `AGENTS.md` |
+| Gemini CLI | `GEMINI.md` | Добавьте `AGENTS.md` в `context.fileName` в настройках |
+
+`--adapters` добавляет managed-блок между `<!-- okf-bundle:start -->` и `<!-- okf-bundle:end -->` в корневые `AGENTS.md` и `CLAUDE.md`; существующий текст сохраняется. `--remove-adapters` удаляет только эти блоки и удаляет файл, если в нём больше ничего нет. Адаптеры ссылаются на локальный `.opencode/`, поэтому если bundle не коммитится, адаптеры тоже стоит держать локально.
 
 ### Установка скрипта
 
 Скрипт уже должен быть в `~/.local/bin/`. Если нет — скачайте из репозитория шаблонов:
 
 ```bash
-curl -fsSL <repo-url>/raw/main/bin/init-opencode \
-  -o ~/.local/bin/init-opencode
-chmod +x ~/.local/bin/init-opencode
+curl -fsSL <repo-url>/raw/main/bin/init-okf \
+  -o ~/.local/bin/init-okf
+chmod +x ~/.local/bin/init-okf
 ```
 
 ---
@@ -675,18 +704,18 @@ Findings описывают состояние. Чтобы действоват�
 
 ### Вопрос: где хранить клон репозитория шаблонов?
 
-Рекомендуется `~/Projects/<org>/opencode-templates/`. Один постоянный клон, из него пушите и из него `init-opencode` тянет файлы.
+Рекомендуется `~/Projects/<org>/opencode-templates/`. Один постоянный клон, из него пушите и из него `init-okf` тянет файлы.
 
-Не путать с `~/.config/opencode/` — там живёт глобальный `AGENTS.md`.
+Не путать с `~/.config/opencode/` — там живёт глобальный `AGENTS.md` для OpenCode.
 
 ### Вопрос: как обновить шаблон в проекте?
 
 ```bash
-init-opencode --diff ~/Projects/my-app   # посмотреть
-init-opencode --update ~/Projects/my-app # применить
+init-okf --diff ~/Projects/my-app   # посмотреть
+init-okf --update ~/Projects/my-app # применить
 ```
 
-Файлы с вашими данными (`WORK_LOG.md`, `_decisions.md`, `_backlog.md`, `_concepts.md`, `_setup.md`) не перезаписываются.
+User-owned файлы (`WORK_LOG.md`, `_decisions.md`, `_backlog.md`, `_concepts.md`, `log.md`) не перезаписываются. Frontmatter корневого `index.md` сохраняется; существующие adapter-блоки обновляются, новые адаптеры создаются только с `--adapters`.
 
 ### Вопрос: что такое bundle?
 
@@ -694,7 +723,7 @@ OKF-термин. Директория `.opencode/` целиком. Не фай�
 
 ### Вопрос: зачем `index.md` и `log.md`, если есть `AGENTS.md` и `WORK_LOG.md`?
 
-Формальная OKF-конформность. `index.md` и `log.md` — резервированные имена. У нас они работают как **указатели** на наши основные файлы (`AGENTS.md`, `WORK_LOG.md`).
+Это reserved-файлы OKF, не concepts. `index.md` — опциональные метаданные bundle (`okf_version: "0.3"`) и оглавление; `index.md` поддиректорий без frontmatter. `log.md` — user-owned OKF-лог (`## YYYY-MM-DD`, новые сверху, без frontmatter). Это не указатели.
 
 ### Вопрос: почему AGENTS.md не хранит code style?
 
@@ -719,8 +748,8 @@ OKF-термин. Директория `.opencode/` целиком. Не фай�
 ### Вопрос: `_decisions.md` растёт бесконечно?
 
 Да, но это ок. Принятые ADR **не редактируются** (кроме `Status`).
-Старые записи — история. Если 100+ ADR — пора задуматься о чистке
-(статус `deprecated`).
+Старые записи — история. Если 100+ ADR — пора задуматься о чистке:
+помечайте ADR `status: deprecated` и добавляйте `superseded_by: <path>` на замену.
 
 ### Вопрос: зачем `_backlog.md`, если есть GitHub Issues?
 
@@ -775,11 +804,11 @@ Backlog — **черновик**, Issues — **подтверждённые за
 Мы строим на OKF, потому что:
 - **Простота.** Markdown + frontmatter. Никаких бинарных форматов;
 - **Портативность.** Работает с `cat`, `git clone`, любым редактором;
-- **Стандарт.** Google Cloud, открытый формат, стабильная спека;
-- **Расширяемость.** OKF явно разрешает добавление полей и расширений;
+- **Стандарт.** Open Knowledge Format с явной политикой версионирования;
+- **Расширяемость.** OKF разрешает extension-ключи; мы используем namespace `x-okf-bundle-*`;
 
-Наш шаблон — OKF-вдохновлённый bundle с расширениями для задач AI-агента. Не строго конформный, но следующий духу спецификации.
+Наш шаблон — конформный OKF v0.3 bundle с расширениями для задач AI-агента.
 
 ---
-_Полное руководство по OKF v0.2: [SPEC.md](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)_
+_Полное руководство по OKF v0.3: [SPEC.md](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)_
 _Локальная выдержка: [`SPEC_REFERENCE.md`](SPEC_REFERENCE.md)_

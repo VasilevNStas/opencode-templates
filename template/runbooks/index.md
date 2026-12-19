@@ -1,12 +1,3 @@
----
-type: runbook-index
-title: "Runbooks"
-description: "Incident response procedures"
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
-status: draft
-tags: [runbooks, index, incidents]
----
-
 # Runbooks
 
 Step-by-step procedures for production and infrastructure incidents

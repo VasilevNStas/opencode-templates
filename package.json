@@ -1,7 +1,7 @@
 {
   "name": "opencode-templates",
-  "version": "0.2.0",
-  "description": "A local knowledge bundle for working with AI agents through OpenCode. Lazy-loaded markdown files, OKF-inspired, never committed to your project.",
+  "version": "0.3.0",
+  "description": "A local OKF knowledge bundle for working with AI coding agents (OpenCode, Claude Code, Codex, Cursor, Copilot, and others). Lazy-loaded markdown files, never committed to your project.",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "format:md": "prettier --write \"**/*.md\""

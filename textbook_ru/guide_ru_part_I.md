@@ -34,7 +34,7 @@ tags:
 директорию с **markdown**-файлами, каждый из которых описывает одну тему,
 и которые загружаются агентом по требованию.
 
-Подход основан на **[Open Knowledge Format (OKF)](https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing)** — открытом стандарте от Google Cloud для представления знаний в виде markdown-файлов с YAML frontmatter.
+Подход основан на **[Open Knowledge Format (OKF)](https://cloud.google.com/blog/products/data-analytics/introducing-okf-v0-3)** — открытом стандарте от Google Cloud для представления знаний в виде markdown-файлов с YAML frontmatter.
 
 ### Для кого этот материал
 
@@ -43,7 +43,7 @@ tags:
 - **Тимлиды**, которые внедряют агентов в команду и хотят стандартизировать
   работу с контекстом;
 - **Архитекторы**, которым интересно, как устроены knowledge bundles
-  и почему [OKF](https://cloud.google.com/blog/products/data-analytics/okf-v0-2-adds-trust-signals) выбран как фундамент;
+  и почему [OKF](https://cloud.google.com/blog/products/data-analytics/introducing-okf-v0-3) выбран как фундамент;
 - **Все, кому надоело** раздувать `AGENTS.md` до 500 строк;
 
 ### Как читать
@@ -54,7 +54,7 @@ tags:
 - **[Part II (The files/Файлы)](../textbook_ru/guide_ru_part_II.md)** — справочник по каждому файлу. Можно читать выборочно;
 - **[Part III (Workflows/Рабочие процессы)](../textbook_ru/guide_ru_part_III.md)** — сценарии. Полезно после понимания основ;
 - **[Part IV (Operations/Процедуры)](../textbook_ru/guide_ru_part_IV.md)** — про эксплуатацию bundle: установку, обновление, расширение;
-- **[Part V (Appendices/Приложения)](../textbook_ru/guide_ru_part_V.md)** — справочники: словарь типов, полная структура, выдержка из [OKF](https://cloud.google.com/blog/products/data-analytics/okf-v0-2-adds-trust-signals);
+- **[Part V (Appendices/Приложения)](../textbook_ru/guide_ru_part_V.md)** — справочники: словарь типов, полная структура, выдержка из [OKF](https://cloud.google.com/blog/products/data-analytics/introducing-okf-v0-3);
 
 Если вы новичок — начните с [Part I](../textbook_ru/guide_ru_part_I.md), потом [Part III](../textbook_ru/guide_ru_part_III.md), потом возвращайтесь к [Part II](../textbook_ru/guide_ru_part_II.md) по мере необходимости.
 
@@ -103,7 +103,7 @@ tags:
 
 ### Part IV — Процедуры
 
-17. [`init-opencode`: install and update](../textbook_ru/guide_ru_part_IV.md#Глава%2017%20`init-opencode`%20установка%20и%20обновление)
+17. [`init-okf`: install and update](../textbook_ru/guide_ru_part_IV.md#Глава%2017%20`init-okf`%20установка%20и%20обновление)
 18. [Extending the bundle](../textbook_ru/guide_ru_part_IV.md#глава%2018%20Расширения)
 19. [Anti-patterns](../textbook_ru/guide_ru_part_IV.md#Глава%2019.%20Анти%20паттерны)
 20. [Planning](../textbook_ru/guide_ru_part_IV.md#Глава%2020.%20Философия)
@@ -266,7 +266,7 @@ _**они не знают, что попадёт в контекст агент�
 3. Как понять содержимое без полного чтения (_type_, _description_)
 4. Как вести файлы, чтобы они не устаревали (_boundaries_, _rules_)
 
-Такая система существует. Она называется **[Open Knowledge Format](https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing)**
+Такая система существует. Она называется **[Open Knowledge Format](https://cloud.google.com/blog/products/data-analytics/introducing-okf-v0-3)**
 
 ### 1.5 Идея: lazy loading
 
@@ -312,7 +312,7 @@ _**они не знают, что попадёт в контекст агент�
 **Open Knowledge Format** (OKF) — открытый формат от Google Cloud для представления знаний в виде markdown-файлов.
 
 Официальная спецификация:
-[SPEC.md](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md).
+[SPEC.md](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md).
 
 Ключевая идея, прямо из спеки:
 
@@ -371,76 +371,121 @@ OKF подчёркивает **минимализм**:
 
 ### 2.4 Что OKF описывает
 
-OKF описывает **структуру bundle** — директории с концептами.
+OKF описывает **структуру bundle** — директории с концептами и ассетами.
 
 ```markdown
 bundle/
-├── index.md # оглавление
-├── log.md # история изменений
-├── concept-a.md # концепт
+├── index.md # метаданные bundle (root) + оглавление (опционально)
+├── log.md # хронологический лог, без frontmatter (опционально)
+├── concept-a.md # concept document
 ├── concept-b.md
+├── asset.json # не-.md asset
 └── subdirectory/
-├── index.md
+├── index.md # только оглавление, БЕЗ frontmatter
 └── concept-c.md
 ```
 
-**Концепт** — это markdown-файл с двумя частями:
+**Концепт (concept document)** — это `.md`-файл с YAML frontmatter, в котором
+есть непустой `type`. `.md` без frontmatter или без `type` — **не концепт**
+(README, AGENTS, CONTRIBUTING, SKILL и т.п. допустимы внутри bundle); не-`.md`
+файлы — assets. `index.md` и `log.md` — reserved-имена и никогда не концепты.
+Файлы и директории, начинающиеся с `.`, в bundle не входят.
+
+У концепта две части:
 
 1. **YAML frontmatter** — метаданные
 2. **Body** — содержимое
 
 ### 2.5 Frontmatter
 
-Frontmatter — блок между двумя `---` в начале файла:
+Frontmatter — блок между двумя строками `---` в самом начале файла. Он
+должен парситься как YAML 1.2 core-schema mapping; дубли ключей запрещены;
+значения, похожие на числа или булевы, стоит цитировать.
 
 ```yaml
 ---
-type: <Type name> # REQUIRED
+type: <Type name> # REQUIRED для concept document
 title: <Optional display name>
 description: <Optional one-line summary>
 resource: <Optional canonical URI>
 tags: [<tag>, <tag>]
 generated:
-  by: human:<id> # или reference_agent/version, process:name
-  at: <ISO 8601 datetime>
+  by: human:<id> # human:<id> | team:<id> | process:<id> | <producer>/<version>
+  at: 2026-06-30T14:00:00Z # RFC 3339 date-time с offset или date-only
+verified:
+  - by: human:<id>
+    at: 2026-07-01T09:00:00Z
 status: stable # draft | stable | deprecated
-sources: # provenance (см. раздел "Trust Signals")
+stale_after: 2027-12-31
+sources:
   - id: source-id
     resource: https://example.com
     author: team:name
+    last_modified: 2026-06-15
+    usage_count: 12
+usage_window: { from: 2026-06-01, to: 2026-06-30 }
 ---
 ```
 
-**Обязательное поле — одно: `type`**
+**Обязательное поле — `type`** (только для concept document).
 
 Это строка, которая говорит, **что за концепт** перед нами.
-`project-context`, `architecture`, `ci`, `finding`, `runbook` — всё что угодно. OKF не регистрирует значения, вы сами решаете.
+`project-context`, `architecture`, `ci`, `finding`, `runbook` — всё что угодно.
+OKF не регистрирует значения, вы сами решаете.
 
-**Почему `type` обязателен?**
+**Почему `type` обязателен?** Потому что агент может **не читать тело файла**,
+чтобы понять, о чём он. Увидел `type: ci` — понял: это про CI. Увидел
+`type: finding` — это находка анализа, можно пропустить, если задача не про
+анализ.
 
-Потому что агент может **не читать тело файла**, чтобы понять, о чём он. Увидел `type: ci` — понял: это про CI. Увидел `type: finding` — это находка анализа, можно пропустить, если задача не про анализ.
+**Recommended-поля:** `title`, `description`, `resource`, `tags`.
 
-**Остальные поля — recommended:**
+**Опциональные семейства (v0.3):**
 
-- `title` — человекочитаемое имя
-- `description` — одно предложение для описания содержимого
-- `resource` — канонический URI ресурса
-- `tags` — категории
-- `generated: {by, at}` — кто создал/обновил и когда (v0.2)
-- `status` — жизненный цикл: draft / stable / deprecated
-- `sources:` — provenance внешних источников (см. Trust Signals)
+- `generated: {by, at}` — автор/производитель и время последнего значимого
+  изменения; `by` обязателен внутри блока.
+- `verified: [{by, at}]` — список событий подтверждения; голый mapping
+  `{by, at}` трактуется как список из одного элемента. Только **current**
+  события (`at >= generated.at`; если `generated` отсутствует — все события)
+  формируют trust tier: нет current-событий — `unverified`; только
+  не-human — `machine-confirmed`; есть `human:<id>` — `human-reviewed`.
+  Старые события остаются историей.
+- `status` — жизненный цикл: `draft` | `stable` | `deprecated`. Отсутствие =
+  `stable`; неизвестное значение **не** считается stable.
+- `stale_after` — абсолютный момент устаревания; unparseable не считается
+  fresh, null/empty = отсутствует; staleness определяется только по этому полю.
+- `sources:` — провенанс: у каждой записи обязателен `resource`; опциональны
+  `id`, `title`, `author`, `usage_count`, `last_modified`; `usage_window:
+{from, to}` — sibling `sources` или внутри записи. Per-claim атрибуция —
+  Markdown-footnotes `[^label]`, где label равен `sources[].id`. Числового
+  credibility score нет.
+- `superseded_by: <path>` — путь к заменяющему концепту; осмыслен вместе с
+  `status: deprecated`.
+- Даты — RFC 3339: date-time с offset (`2026-06-30T14:00:00Z`) или date-only
+  (`2026-06-30` = 00:00 UTC). Date-time без offset невалиден.
+- Акторы (`by`, `sources[].author`): `human:<id>`, `team:<id>`,
+  `process:<id>` или `<producer>/<version>` (например
+  `reference_agent/gemini-2.5-pro`). Только `human:` даёт `human-reviewed`;
+  `team:` и другие схемы — не-human. `agent:<model>` — не OKF-схема.
 
 **Расширения:**
 
-Спека явно говорит: производители могут добавлять **любые** дополнительные ключи. Потребители **должны** толерантно их обрабатывать.
-
-Это значит: если вы придумали поле `severity: high` — используйте, OKF не падает.
+Производители могут добавлять собственные ключи на любом уровне (включая
+`sources`-записи, `generated`, `verified`, `executor`, `attester`).
+Потребители **обязаны** сохранять unknown-ключи и не отвергать документ из-за
+них. Будущие версии OKF никогда не определяют ключи с префиксом `x-`;
+собственные ключи SHOULD именовать `x-<producer>-<name>`. В нашем шаблоне
+используется namespace `x-okf-bundle-*` (`x-okf-bundle-severity`,
+`x-okf-bundle-state`, `x-okf-bundle-issue`, `x-okf-bundle-last-tested`).
 
 ### 2.6 Body
 
-Body — обычный markdown. Никаких ограничений на структуру.
+Body — CommonMark с GFM-таблицами и footnotes `[^label]`. Не полагайтесь на
+другие расширения Markdown.
 
-Но спека **рекомендует** структурный markdown (заголовки, списки, таблицы, блоки кода) вместо свободного текста. Почему: структура помогает и чтению человеком, и извлечению агентом.
+Спека **рекомендует** структурный markdown (заголовки, списки, таблицы, блоки
+кода) вместо свободного текста: структура помогает и чтению человеком, и
+извлечению агентом.
 
 OKF описывает **конвенциональные секции** — но они не обязательны:
 
@@ -450,125 +495,93 @@ OKF описывает **конвенциональные секции** — н�
 | `# Examples`    | Примеры использования                               |
 | `# Computation` | Санкционированные вычисления (Attested Computation) |
 
-> **Примечание:** `# Citations` устарел в OKF v0.2 и заменён на `sources:` во frontmatter. Не используйте body-секцию `# Citations`.
+> **Примечание:** в OKF v0.3 нет body-секции `# Citations`. Источники
+> указываются в `sources:` frontmatter, а per-claim атрибуция — через
+> footnotes с label = `sources[].id`.
 
-Вы можете использовать их или нет. Если используете — они узнаваемы.
+Вы можете использовать эти заголовки или нет. Если используете — они узнаваемы.
 
-### 2.7 Cross-linking
+### 2.7 Ссылки и разрешение путей
 
-Ссылки между концептами — обычные markdown-ссылки. Две формы:
+Ссылки между концептами — обычные Markdown-ссылки `[text](target)` или
+reference-style. Wikilinks `[[...]]` не являются OKF-ссылками.
 
-**Абсолютные (от корня bundle):**
+В OKF v0.3 пути разрешаются так:
 
-```markdown
-See [customers table](/tables/customers.md)
-```
+- **bare path** без ведущего `/` (`./other.md`, `sub/file.md`,
+  `_setup.md`) — от директории **содержащего файла**;
+- путь с ведущим `/` (`/sub/file.md`) — от **корня bundle**;
+- значение со схемой (`https://...`) — абсолютный URL.
 
-Стабильны при перемещении файлов
-
-**Относительные:**
+Обе in-bundle формы допустимы; спека больше не рекомендует одну из них.
 
 ```markdown
 See [neighboring concept](./other.md)
+See [table](/tables/customers.md)
 ```
 
-OKF **рекомендует абсолютные** — они работают независимо от положения файла в директории, но относительные тоже допустимы.
+**Fallback для старых bundle:** если bundle объявляет `okf_version` 0.2 или
+раньше (или не объявляет версию), потребитель MAY повторить разрешение bare
+path от корня bundle. Значения, разрешающиеся вне корня bundle, считаются
+external; потребитель MUST NOT читать их с локальной файловой системы.
 
-**Семантика ссылок:** ссылка от A к B утверждает **наличие отношения**. Тип отношения — определяет окружающий текст. «См. ADR-005» и «См. `_decisions.md`» — разные отношения, но синтаксис один.
+**Семантика ссылок:** ссылка от A к B утверждает **наличие отношения**. Тип
+отношения определяет окружающий текст. Только дерево директорий задаёт
+иерархию.
 
-**Битые ссылки — допустимы** OKF говорит: потребители должны толерантно относиться к битым ссылкам. Возможно, это просто ещё не написанное знание.
+**Битые ссылки — допустимы:** они могут указывать на ещё не написанное знание.
+Потребители должны принимать их без отказа. Директория `references/` —
+конвенциональное место для скопированных внешних материалов, инструкций
+запуска и кода (не обязательно).
 
-### 2.8 Conformance - надо буде добавить данные по v0.2 !!!!
+### 2.8 Conformance (v0.3)
 
-Bundle соответствует **OKF v0.2**, если выполнены три условия:
+Bundle **конформен OKF v0.3**, если:
 
-1. **Каждый `.md` файл** (кроме `index.md`, `log.md`) содержит парсируемый YAML frontmatter
+1. **Каждый frontmatter-блок** в `.md`-файле под корнем bundle парсится как
+   YAML mapping;
+2. **Каждый reserved-файл** (`index.md`, `log.md`) при наличии соответствует
+   описанной структуре (`index.md` — §8, `log.md` — §9).
 
-2. **Каждый frontmatter** содержит непустое поле `type`
+`.md`-файл без frontmatter или без `type` не считается концептом и **не
+ломает** конформность. `type` обязателен только для concept document.
 
-3. **`index.md` и `log.md`** (где присутствуют) следуют описанной структуре
+**Потребители не должны отвергать bundle из-за:**
 
-Это **те же три правила**, что были в v0.1. Базовые требования к конформности не изменились.
+- отсутствия опциональных полей frontmatter;
+- неизвестных значений `type`;
+- неизвестных дополнительных ключей frontmatter;
+- битых cross-ссылок;
+- отсутствующего `index.md`.
 
-==**Важное уточнение из v0.2:**== `type` — единственное **всегда обязательное** поле. Концепт, содержащий только `type`, полностью конформен. Всё остальное — опционально.[](https://github.com/saschb2b/skills/blob/main/skills/engineering/okf/spec.md#1)
+**Обязанности потребителя v0.3:**
 
-#### Потребители не должны отвергать bundle из-за:
+- разрешать обе in-bundle формы путей;
+- не читать с локальной ФС значения, указывающие за пределы корня bundle;
+- не считать `index.md`/`log.md` концептами;
+- принимать unknown-ключи на любом уровне и сохранять их при редактировании;
+- выводить trust tier только из current-событий `verified`;
+- определять staleness только по `stale_after`; unparseable не считать fresh;
+- не показывать значение как attested без `runtime` **и** `attester`;
+- bare `verified` mapping трактовать как список из одного элемента.
 
-- Отсутствия опциональных полей frontmatter
+**Толерантность — принцип OKF:** производители стремятся заполнять поля точно,
+потребители — обрабатывать неполные и частично сгенерированные bundle
+снисходительно. Неизвестный `status` не stable; потребитель сохраняет и
+показывает его.
 
-- Неизвестных значений `type`
+**Инструментарий:** OKF не предписывает обязательного валидатора. Для
+YAML-проверки можно использовать `yamllint` или собственные grep/pre-commit
+скрипты; в проекте [saschb2b/skills](https://github.com/saschb2b/skills) есть
+OKF-aware linting; LangChain openwiki демонстрирует практическое применение.
 
-- Неизвестных дополнительных ключей frontmatter
+**Наш шаблон конформен v0.3:**
 
-- Битых cross-ссылок
-
-- Отсутствующих `index.md`
-
-**Это правило осталось неизменным.** OKF v0.2 сохраняет толерантность к неполным и частично сгенерированным bundle.
-
-#### Что нового в v0.2
-
-OKF v0.2 добавила **опциональные first-class поля** для доверия и провенанса. Они **не являются обязательными**, но если присутствуют — потребители должны обрабатывать их толерантно:
-
-- **`sources`** — происхождение (откуда взято знание)
-
-- **`generated`** — авторство (кто/что сгенерировало)
-
-- **`verified`** — верификация (кто подтвердил)
-
-- **`status`** — жизненный цикл (`draft` / `stable` / `deprecated`)
-
-- **`stale_after`** — срок актуальности
-
-- **`Attested Computation`** — санкционированные вычисления
-
-Эти поля делают bundle **более проверяемым**, но не ломают совместимость с v0.1
-
-#### Breaking changes в v0.2
-
-Два изменения:
-
-| v0.1                        | v0.2                    | Fallback                                                                                           |
-| --------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `timestamp: <ISO 8601>`     | `generated: { by, at }` | Потребители **должны** использовать `generated`. При его отсутствии legacy `timestamp` — graceful degradation для v0.1-документов, но производители обязаны писать `generated`         |
-| `# Citations` (секция body) | `sources` (frontmatter) | Потребители **должны** читать `sources` и **могут** парсить legacy `# Citations` в v0.1-документах |
-
-**Всё остальное — additive (опционально)** v0.1 bundle **совместим** с
-v0.2 - потребителями через эти fallback'и
-
-#### Толерантность как принцип
-
-OKF v0.2 явно формулирует философию:
-
-> **Producers aim to be precise; consumers aim to be forgiving**
-
-Это значит:
-
-- **Производитель** (вы, агент) старается заполнять поля точно.
-
-- **Потребитель** (агент, парсер) **не должен** отвергать bundle из-за неполноты.
-
-Строгий OKF-конформный bundle — **редкость**. И это **нормально**. OKF — ориентир, не догма.
-
-#### Наш bundle и OKF v0.2
-
-Наш шаблон **конформен** с v0.2:
-
-- Все файлы имеют `type` — обязательное условие выполнено.
-- Мы используем `generated: {by, at}` вместо deprecated `timestamp`.
-- Дополнительные поля (`status`, `tags`) — опциональны и толерантно обрабатываются.
-- Provenance через `sources:`, верификация через `verified:` — добавляются по мере необходимости.
-
-#### Проверка конформности
-
-OKF v0.2 **не предписывает** ни одного конкретного инструмента для валидации — это часть его minimalist philosophy.
-
-Вместо этого сообщество использует:
-
-- YAML frontmatter валидацию через `yamllint` или аналогичные инструменты;
-- Проверку обязательных полей (`type`, `generated`) через grep/pre-commit hooks;
-- В проекте [saschb2b/skills](https://github.com/saschb2b/skills) есть OKF-aware linting;
-- LangChain openwiki демонстрирует практическое применение.
+- все concept-файлы имеют `type` и YAML mapping frontmatter;
+- root `index.md` содержит `okf_version: "0.3"` в frontmatter;
+- subdirectory `index.md` и `log.md` не имеют frontmatter;
+- кастомные ключи используют namespace `x-okf-bundle-*`;
+- все поля соответствуют OKF v0.3; кастомные ключи — `x-okf-bundle-*`.
 
 ### 2.9 Что OKF не делает
 
@@ -644,7 +657,7 @@ my-project/
 
 1. **Изолирована**, не мешает другим файлам;
 2. **Не коммитится**, по умолчанию в `.git/info/exclude`;
-3. **Именована по инструменту**, понятно, что это для OpenCode;
+3. **Имя историческое** — OpenCode читает `.opencode/AGENTS.md` автоматически; другие агенты подключаются корневыми адаптерами;
 4. **Расширяема**, можно добавить поддиректории;
 
 ### 3.4 Bundle — это замкнутый мир
@@ -726,11 +739,14 @@ Bundle — **не код**, а bundle — это **о коде**.
 
 ```
 bundle/
-├── index.md           # оглавление
-└── log.md             # история
+├── index.md           # метаданные + оглавление (опционально)
+└── log.md             # хронологический лог (опционально)
 ```
 
-Всё, и больше ничего **не обязательно**.
+Всё, и больше ничего **не обязательно**. Даже отсутствие `index.md` не
+нарушает конформность: reserved-файлы проверяются только если присутствуют.
+Если `index.md` есть в корне, он может нести `okf_version: "0.3"`; producer
+при регенерации обязан сохранять существующий frontmatter.
 
 Но минимальный bundle **бесполезен**, в нём нет знаний.
 
@@ -738,8 +754,8 @@ bundle/
 
 ```
 .opencode/
-├── index.md           # OKF entry
-├── log.md             # OKF log pointer
+├── index.md           # метаданные bundle (okf_version) + оглавление
+├── log.md             # OKF лог (user-owned, без frontmatter)
 ├── AGENTS.md          # главный файл
 ├── SPEC_REFERENCE.md  # выдержка из OKF
 ├── _*.md              # reference files

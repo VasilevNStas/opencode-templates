@@ -1,14 +1,23 @@
-# OpenCode Project Template
+# OKF Project Template
 
-A local knowledge bundle for working with AI agents through [OpenCode](https://opencode.ai). Lazy-loaded markdown files, OKF-inspired, never committed to your project.
+A local OKF v0.3 knowledge bundle for AI coding agents — works with
+[OpenCode](https://opencode.ai), Claude Code, Codex, Cursor, Copilot, and
+other AGENTS.md-aware tools. Lazy-loaded markdown files, never committed to
+your project.
+
 ## What's inside
 
 - **`AGENTS.md`** — entry point, minimal project context + workflow
-- **`_*.md`** — topical reference files (architecture, setup, CI, codestyle, security, testing, API, performance, release, and more) — loaded on demand
-- **Dynamic directories** — `issue/`, `playbook/`, `pr/`, `analysis/`, `runbooks/`, `archive/`
-- **OKF v0.2** — YAML frontmatter with `type`, `generated`, `status`, `sources` for trust signals
+- **`_*.md`** — topical reference files (architecture, setup, CI, codestyle,
+  security, testing, API, performance, release, and more) — loaded on demand
+- **Dynamic directories** — `issue/`, `playbook/`, `pr/`, `analysis/`,
+  `runbooks/`, `archive/`
+- **OKF v0.3** — YAML 1.2 frontmatter with `type`, `generated`, `verified`,
+  `status`, `stale_after`, `sources`, and `x-okf-bundle-*` extensions
 
-Result: instead of one 500-line `AGENTS.md`, you get a focused ~60-line core plus 25+ topical files the agent reads only when needed
+Result: instead of one 500-line `AGENTS.md`, you get a focused core plus
+25+ topical files the agent reads only when needed.
+
 ## Installation
 
 Clone the template repository and link the installer:
@@ -16,38 +25,52 @@ Clone the template repository and link the installer:
 ```bash
 git clone <repo-url> ~/Projects/opencode-templates
 mkdir -p ~/.local/bin
-ln -s ~/Projects/opencode-templates/bin/init-opencode \
-      ~/.local/bin/init-opencode
-chmod +x ~/.local/bin/init-opencode
+ln -s ~/Projects/opencode-templates/bin/init-okf ~/.local/bin/init-okf
+chmod +x ~/.local/bin/init-okf
 ```
 
 Ensure `~/.local/bin` is in `$PATH`. Then verify:
 
 ```bash
-init-opencode --help
+init-okf --help
 ```
+
+The legacy name `init-opencode` is kept as an alias, and
+`OPENCODE_TEMPLATE_REPO` as a legacy alias for `OKF_TEMPLATE_REPO`. Prefer
+`init-okf` and `OKF_TEMPLATE_REPO` in new setups.
 
 If you prefer a copy over a symlink:
 
 ```bash
-cp ~/Projects/opencode-templates/bin/init-opencode ~/.local/bin/
-chmod +x ~/.local/bin/init-opencode
+cp ~/Projects/opencode-templates/bin/init-okf ~/.local/bin/
+chmod +x ~/.local/bin/init-okf
 ```
 
 ## Quick start
 
 ```bash
 # Install into a new project
-init-opencode ~/Projects/my-app
+init-okf ~/Projects/my-app
 
 # Install into an existing project
-init-opencode --analyze ~/Projects/existing-repo
+init-okf --analyze ~/Projects/existing-repo
+
+# Add root adapters for Claude Code, Codex, Cursor, Copilot, etc.
+init-okf --adapters ~/Projects/my-app
 
 # Update an existing bundle
-init-opencode --update ~/Projects/my-app
+init-okf --update ~/Projects/my-app
 ```
 
-Then open OpenCode in the project and say:
+OpenCode discovers `.opencode/AGENTS.md` automatically. For other agents,
+`--adapters` adds managed pointer blocks to root `AGENTS.md` and
+`CLAUDE.md` without overwriting existing content. Remove them with:
+
+```bash
+init-okf --remove-adapters ~/Projects/my-app
+```
+
+Then open your coding agent in the project and say:
 
 > "Analyze the repository and fill in the template"
 
@@ -58,8 +81,10 @@ Then open OpenCode in the project and say:
 | English  | [README_en.md](README_en.md) |
 | Русский  | [README_ru.md](README_ru.md) |
 
-Full guides cover: bundle structure, OKF conformance, `type` dictionary,
-workflow scenarios, FAQ, and the philosophy behind the template
+Full guides cover: bundle structure, OKF v0.3 conformance, `type` dictionary,
+workflow scenarios, multi-agent adapters, FAQ, and the philosophy behind the
+template. Detailed installer instructions are in
+[bin/instructions.md](bin/instructions.md).
 
 ## Structure
 
@@ -69,13 +94,14 @@ opencode-templates/
 ├── README_en.md           ← full guide (EN)
 ├── README_ru.md           ← full guide (RU)
 ├── bin/
-│   └── init-opencode      ← installer script
+│   ├── init-okf           ← installer script (canonical)
+│   └── init-opencode      ← legacy alias
 └── template/              ← what gets copied into projects
     ├── AGENTS.md          ← entry point, project context + workflow
-    ├── SPEC_REFERENCE.md  ← OKF v0.2 spec extract with trust signals
-    ├── index.md           ← bundle table of contents (no frontmatter per OKF v0.2)
-    ├── log.md             ← change history pointer
-    ├── WORK_LOG.md        ← chronological work sessions
+    ├── SPEC_REFERENCE.md  ← OKF v0.3 spec extract
+    ├── index.md           ← bundle metadata + table of contents (root frontmatter has okf_version)
+    ├── log.md             ← OKF chronological log (user-owned; no frontmatter)
+    ├── WORK_LOG.md        ← chronological work sessions (local only)
     ├── _concepts.md       ← architecture, patterns, data flow
     ├── _setup.md          ← get the project running locally
     ├── _env.md            ← deployment environments map
@@ -88,7 +114,7 @@ opencode-templates/
     ├── _decisions.md      ← ADR log for significant choices
     ├── _backlog.md        ← future work, tech debt, ideas
     ├── _worklog.md        ← work log entry format rules
-    ├── _templates.md      ← issue/pr/playbook templates (v0.2 compatible)
+    ├── _templates.md      ← issue/pr/playbook templates (OKF v0.3)
     ├── _ci.md             ← CI workflows and failure patterns
     ├── _meta.md           ← bundle organization and template version
     ├── _testing.md        ← testing strategy, fixtures, mocking (with sources)
@@ -96,23 +122,25 @@ opencode-templates/
     ├── _release.md        ← versioning, changelog, rollback procedures
     ├── _performance.md    ← profiling, benchmarks, SLA/SLO targets (with sources)
     ├── analysis/
-    │   ├── index.md       ← analysis findings index (draft)
+    │   ├── index.md       ← analysis findings index (no frontmatter)
     │   └── _finding.md    ← individual finding template
     └── runbooks/
-        ├── index.md       ← incident response index (draft)
+        ├── index.md       ← incident response index (no frontmatter)
         └── _runbook.md    ← single runbook template
 ```
 
-Subdirectories contain dynamic artifacts: `issue/`, `playbook/`, `pr/`, `archive/` — generated during issue resolution
+Subdirectories contain dynamic artifacts: `issue/`, `playbook/`, `pr/`,
+`archive/` — generated during issue resolution.
 
 ## Key principles
 
-- **Lazy loading** `AGENTS.md` is a table of contents, not an encyclopedia — agent reads topical files only when needed
+- **Lazy loading** `AGENTS.md` is a table of contents, not an encyclopedia — the agent reads topical files only when needed
 - **Local only** `.opencode/` is never committed to your project
-- **OKF v0.2 compliant** Markdown + YAML frontmatter with trust signals (`generated`, `status`, `sources`)
+- **OKF v0.3 conformant** YAML 1.2 frontmatter, RFC 3339 timestamps, current `verified` events, `x-okf-bundle-*` extensions, and reserved files (`index.md`, `log.md`) following the v0.3 rules
+- **Multi-agent** OpenCode auto-discovers `.opencode/AGENTS.md`; optional root adapters cover Claude Code, Codex, Cursor, Copilot, and other AGENTS.md-aware agents
 - **Readable by everyone** If you can `cat` a file, you can read OKF; if you can `git clone`, you can distribute it
 - **No tooling required** No build step, no central registry, consumers may add validators but they're optional
 
 ## License
 
-MIT See [LICENSE](LICENSE)
+MIT. See [LICENSE](LICENSE).

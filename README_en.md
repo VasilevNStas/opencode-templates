@@ -1,6 +1,6 @@
-# OpenCode Project Template
+# OKF Project Template
 
-A complete guide to `.opencode/` — a local knowledge bundle for working with an AI agent through [OpenCode](https://opencode.ai).
+A complete guide to `.opencode/` — a local OKF v0.3 knowledge bundle for AI coding agents (OpenCode, Claude Code, Codex, Cursor, Copilot, and others).
 
 ---
 ## Table of contents
@@ -16,7 +16,7 @@ A complete guide to `.opencode/` — a local knowledge bundle for working with a
 - [`type` dictionary](#type%20dictionary)
 - [Usage](#usage)
 - [Workflow scenarios](#workflow%20scenarios)
-- [init-opencode](#init%20opencode)
+- [init-okf](#init-okf)
 - [Caveats](#caveats)
 - [FAQ](#faq)
 - [Philosophy](#philosophy)
@@ -24,7 +24,7 @@ A complete guide to `.opencode/` — a local knowledge bundle for working with a
 ---
 ## What it is and why
 
-When an AI agent works on a project through OpenCode, it reads `AGENTS.md`. The problem: developers dump **everything** there — architecture, code style, CI tables, file lists, decision history. The file grows to 500–600 lines, of which 50 are needed at any given moment.
+When an AI coding agent works on a project, it loads project instructions from `AGENTS.md` or a harness-specific file. The problem: developers dump **everything** there — architecture, code style, CI tables, file lists, decision history. The file grows to 500–600 lines, of which 50 are needed at any given moment.
 The rest is noise — it burns tokens and distracts the agent.
 
 This template solves the problem through **lazy loading**:
@@ -68,11 +68,11 @@ This saves context: the agent doesn't spend tokens on files that aren't relevant
 
 **Open Knowledge Format** — an open format from Google Cloud for representing knowledge as markdown files with YAML frontmatter.
 
-Every file is a **concept document**. It has two parts:
+A `.md` file is a **concept document** when it has YAML frontmatter with a non-empty `type`. A `.md` file without frontmatter or `type` is not a concept (for example subdirectory `index.md` and `log.md`); non-`.md` files are assets. Concept documents have two parts:
 1. **Frontmatter** — metadata (required field `type`);
 2. **Body** — markdown content;
 
-The bundle follows OKF v0.2 **with extensions** (see [OKF and this template](#okf-and-this-template)).
+The bundle follows OKF v0.3 **with extensions** (see [OKF and this template](#okf-and-this-template)).
 ### Lazy vs eager
 
 | Eager (everything at once)   | Lazy (on demand)            |
@@ -84,17 +84,16 @@ The bundle follows OKF v0.2 **with extensions** (see [OKF and this template](#ok
 ---
 ## How it works
 
-### AGENTS.md hierarchy
+### Agent entry points
 
-At session start, OpenCode collects `AGENTS.md` from every level up the directory tree and merges them into a single context:
+OpenCode reads `.opencode/AGENTS.md` and merges `AGENTS.md` files from every level up the directory tree (including `~/.config/opencode/AGENTS.md` as global rules) automatically.
 
-```
-~/.config/opencode/AGENTS.md                  ← global rules
-~/Projects/<org>/.opencode/AGENTS.md          ← organization rules
-~/Projects/<org>/<repo>/.opencode/AGENTS.md   ← repository rules
-```
+Other harnesses use their own entry files:
+- Codex, Copilot, Cursor/Grok Build, and other AGENTS.md-aware tools read root `AGENTS.md`;
+- Claude Code reads `CLAUDE.md` (and `.claude/CLAUDE.md`); when no CLAUDE file exists on the path, it reads root `AGENTS.md`;
+- Gemini CLI reads `GEMINI.md` by default; add `AGENTS.md` to `context.fileName` in its settings.
 
-Nothing needs to be configured manually — OpenCode does it on its own.
+`init-okf --adapters <project>` creates optional managed blocks in root `AGENTS.md` and `CLAUDE.md` so these agents discover the bundle. Without `--adapters`, only OpenCode is auto-wired and the project root is untouched.
 ### How the bundle is read
 
 1. `AGENTS.md` is opened — the entry point;
@@ -125,10 +124,10 @@ Full structure of `.opencode/`:
 ├── .gitignore                    ← commit protection
 ├── .template-version             ← template version (machine-readable)
 │
-├── index.md                      ← OKF entry point
-├── log.md                        ← OKF log pointer
+├── index.md                      ← OKF bundle metadata + table of contents
+├── log.md                        ← OKF chronological log (user-owned)
 ├── AGENTS.md                     ← main file
-├── SPEC_REFERENCE.md             ← extract of OKF v0.2
+├── SPEC_REFERENCE.md             ← extract of OKF v0.3
 │
 ├── _concepts.md                  ← architecture
 ├── _setup.md                     ← local setup
@@ -172,8 +171,8 @@ Full structure of `.opencode/`:
 | File        | Role                                      | Length      |
 | ----------- | ----------------------------------------- | ----------- |
 | `AGENTS.md` | Entry point. Project context + navigation | 60–90 lines |
-| `index.md`  | OKF bundle index                          | ~35 lines   |
-| `log.md`    | Pointer to chronological logs             | ~20 lines   |
+| `index.md`  | OKF bundle metadata + index                | ~45 lines   |
+| `log.md`    | OKF chronological log (user-owned)         | ~10 lines   |
 
 ### Onboarding — understanding the project
 
@@ -220,7 +219,7 @@ Full structure of `.opencode/`:
 
 | File                | Role                |
 | ------------------- | ------------------- |
-| `SPEC_REFERENCE.md` | Extract of OKF v0.2 |
+| `SPEC_REFERENCE.md` | Extract of OKF v0.3 |
 | `.gitignore`        | Commit protection   |
 | `.template-version` | Template version    |
 
@@ -318,48 +317,52 @@ _decisions.md ─────→ _backlog.md       (Follow-up → task)
 
 ### What OKF is
 
-**Open Knowledge Format** — an open format from Google Cloud for representing knowledge. Minimalism: no central schema registry, no mandatory tooling.
+**Open Knowledge Format v0.3** — an open standard for representing knowledge as markdown files with YAML frontmatter. Minimalism: no central schema registry, no mandatory tooling.
 
 Full spec:
-[SPEC.md](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+[SPEC.md](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
 Local extract: [`SPEC_REFERENCE.md`](SPEC_REFERENCE.md)
 
-### What we borrowed from OKF
+### What we use from OKF
 
-| OKF concept       | In this template                                                      |
-| ----------------- | --------------------------------------------------------------------- |
-| Bundle            | The whole `.opencode/` directory                                      |
-| Concept document  | Every `_*.md` file                                                    |
-| YAML frontmatter  | The `---` block with `type`, `title`, `description`                   |
-| `type` (REQUIRED) | `project-context`, `architecture`, `ci`, ...                          |
-| Cross-linking     | Relative markdown links between files                                 |
-| `sources:`        | Frontmatter provenance field (replaces deprecated body `# Citations`) |
-| `index.md`        | Our `index.md` — OKF entry point                                      |
-| `log.md`          | Our `log.md` — pointer to logs                                        |
+| OKF concept       | In this template |
+| ----------------- | ---------------- |
+| Bundle            | The whole `.opencode/` directory |
+| Concept document  | Any `.md` with frontmatter and non-empty `type` (non-concept `.md` and assets are allowed) |
+| YAML frontmatter  | `---` block, YAML 1.2 core schema, `type` required for concepts |
+| Trust & lifecycle | `generated`, current `verified` events, `status`, `stale_after` |
+| Provenance        | `sources:` in frontmatter plus Markdown footnotes keyed by `sources[].id`; no body `# Citations` |
+| Paths & links     | Bare path resolves from the containing file; leading `/` resolves from bundle root; URL schemes are absolute |
+| Reserved files    | Root `index.md` may carry bundle metadata (`okf_version: "0.3"`); subdirectory `index.md` and `log.md` have no frontmatter |
+| `sources:`        | Provenance with required `resource` and optional credibility signals / `usage_window` |
+| Extensions        | `x-<producer>-<name>` keys; we use `x-okf-bundle-*` |
 
 ### What we added on top of OKF
 
-| Extension                                | Why                                        |
-| ---------------------------------------- | ------------------------------------------ |
-| `AGENTS.md` as entry point               | OpenCode reads exactly this at startup     |
-| `_*.md` prefix                           | Visually marks reference files             |
-| Lazy loading                             | Saves agent context                        |
-| `WORK_LOG.md`                            | Local chronology (instead of OKF `log.md`) |
-| Directories `issue/`, `playbook/`, `pr/` | Dynamic workflow artifacts                 |
-| `analysis/`                              | Structured analysis output                 |
-| `runbooks/`                              | Incident procedures                        |
-| Extended `type` dictionary               | Types specific to our tasks                |
+| Extension | Why |
+| --- | --- |
+| `AGENTS.md` as project context entry point | OpenCode reads it at startup; optional root adapters expose it to other agents |
+| `_*.md` prefix | Visually marks reference files |
+| Lazy loading | Saves agent context |
+| `WORK_LOG.md` | Local session chronology, separate from the OKF `log.md` |
+| `x-okf-bundle-*` keys | Namespaced state, severity, issue, last-tested, incident-date |
+| Directories `issue/`, `playbook/`, `pr/` | Dynamic workflow artifacts |
+| `analysis/` | Structured analysis output |
+| `runbooks/` | Incident procedures |
+| Extended `type` dictionary | Types specific to our tasks |
 
-### OKF tolerance
+### OKF v0.3 conformance and tolerance
 
-OKF requires consumers **not to reject** a bundle because of:
+A bundle conforms to OKF v0.3 when every frontmatter block parses as a YAML mapping and each reserved file (`index.md`, `log.md`) matches the specification's structure when present.
+
+Consumers **must not reject** a bundle because of:
 - Missing optional frontmatter fields;
 - Unknown `type` values;
 - Unknown additional frontmatter keys;
 - Broken cross-links;
-- Missing `index.md`;
+- Missing `index.md`.
 
-We follow this principle: the bundle stays useful as it grows, gets refactored, and is partially generated by agents.
+Unknown `status` values are not stable; consumers keep and display them. Unparseable `stale_after` is never treated as fresh. Consumers derive trust tiers only from current `verified` events (`at >= generated.at`, or all events when `generated` is absent). We follow this tolerance principle: the bundle stays useful as it grows, gets refactored, and is partially generated by agents.
 
 ---
 ## `type` dictionary
@@ -369,8 +372,6 @@ OKF does not register `type` centrally, but for consistency within a single proj
 | `type`            | File                           |
 | ----------------- | ------------------------------ |
 | `project-context` | `AGENTS.md`                    |
-| `index`           | `index.md`                     |
-| `log`             | `log.md`                       |
 | `meta`            | `_meta.md`                     |
 | `spec-reference`  | `SPEC_REFERENCE.md`            |
 | `architecture`    | `_concepts.md`                 |
@@ -391,13 +392,13 @@ OKF does not register `type` centrally, but for consistency within a single proj
 | `api`             | `_api.md`                      |
 | `release`         | `_release.md`                  |
 | `performance`     | `_performance.md`              |
-| `analysis-index`  | `analysis/index.md`            |
 | `finding`         | `analysis/F-*.md`              |
-| `runbook-index`   | `runbooks/index.md`            |
 | `runbook`         | `runbooks/*.md`                |
 | `project-summary` | `issue/PROJECT_SUMMARY_<N>.md` |
 | `playbook`        | `playbook/PLAYBOOK_<N>.md`     |
 | `pr`              | `pr/PR_<N>.md`                 |
+
+Reserved `index.md` and `log.md` files (root, subdirectory, or nested) are not concept documents and have no `type`. A `.md` file without frontmatter or `type` is not a concept.
 
 Consumers (including the agent) must **tolerate** unknown `type` values — this is an OKF requirement. But producers (us) try not to multiply new ones without need.
 
@@ -407,11 +408,14 @@ Consumers (including the agent) must **tolerate** unknown `type` values — this
 ### Quick start
 
 ```bash
-# Install template into a new project
-init-opencode ~/Projects/my-app
+# Install template into a new project (OpenCode auto-discovers .opencode/AGENTS.md)
+init-okf ~/Projects/my-app
 
 # Install into an existing project
-init-opencode --analyze ~/Projects/existing-repo
+init-okf --analyze ~/Projects/existing-repo
+
+# Also add root adapters for Claude Code, Codex, Cursor, Copilot, etc.
+init-okf --adapters ~/Projects/my-app
 ```
 ### What to do after initialization
 
@@ -422,15 +426,17 @@ init-opencode --analyze ~/Projects/existing-repo
 
 ```bash
 # Preview what will change
-init-opencode --diff ~/Projects/my-app
+init-okf --diff ~/Projects/my-app
 
 # Apply the update
-init-opencode --update ~/Projects/my-app
+init-okf --update ~/Projects/my-app
 ```
 
-**Never overwritten:** `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, and dynamic artifacts you create in `issue/`, `playbook/`, `pr/`, `archive/`, `analysis/`, `runbooks/`.
+**Never overwritten (user-owned):** `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, `log.md`.
 
-**Always overwritten:** `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`, `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`, `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`, `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`, `_worklog.md`, `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`.
+**Always overwritten (template-owned):** `AGENTS.md`, `index.md`, `SPEC_REFERENCE.md`, `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`, `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`, `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`, `_worklog.md`, `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`.
+
+Dynamic files you create in `issue/`, `playbook/`, `pr/`, `archive/`, and additional files in `analysis/` or `runbooks/` are not touched by `--update`. The existing frontmatter of the bundle-root `index.md` is preserved (OKF v0.3 requirement); the body comes from the template.
 
 ---
 ## Workflow scenarios
@@ -438,8 +444,8 @@ init-opencode --update ~/Projects/my-app
 ### Scenario 1: new project
 
 ```markdown
-1. init-opencode ~/Projects/my-app
-2. Open OpenCode in my-app/
+1. init-okf ~/Projects/my-app
+2. Open OpenCode or another coding agent in my-app/
 3. Say: "starting a new project, help me fill in the template"
 4. Agent asks questions, fills files
 5. You refine
@@ -448,8 +454,8 @@ init-opencode --update ~/Projects/my-app
 ### Scenario 2: existing project
 
 ```markdown
-1. init-opencode --analyze ~/Projects/existing-repo
-2. Open OpenCode
+1. init-okf --analyze ~/Projects/existing-repo
+2. Open OpenCode or another coding agent
 3. Say: "analyze the repository and fill in the template"
 4. Agent studies structure, code, CI
 5. Fills all files
@@ -518,26 +524,34 @@ init-opencode --update ~/Projects/my-app
 ```
 
 ---
-## init-opencode
+## init-okf
 
-The script `~/.local/bin/init-opencode` copies the template into a target project.
+The script `~/.local/bin/init-okf` copies the template into a target project. `init-opencode` remains as a legacy alias.
+
 ### Usage
 
 ```bash
-# New project
-init-opencode ~/Projects/my-app
+# New project (OpenCode auto-discovers .opencode/AGENTS.md)
+init-okf ~/Projects/my-app
 
 # Existing project
-init-opencode --analyze ~/Projects/existing-repo
+init-okf --analyze ~/Projects/existing-repo
+
+# Install/update with root adapters for Claude Code, Codex, Cursor, Copilot, etc.
+init-okf --adapters ~/Projects/my-app
+init-okf --update --adapters ~/Projects/my-app
+
+# Remove adapter blocks (preserves your own content)
+init-okf --remove-adapters ~/Projects/my-app
 
 # Update
-init-opencode --update ~/Projects/my-app
+init-okf --update ~/Projects/my-app
 
 # Preview changes
-init-opencode --diff ~/Projects/my-app
+init-okf --diff ~/Projects/my-app
 
 # Help
-init-opencode --help
+init-okf --help
 ```
 ### What it does
 
@@ -547,69 +561,85 @@ init-opencode --help
 3. Copies the `template/` contents;
 4. Creates empty directories (`issue/`, `playbook/`, `pr/`, `archive/`);
 5. Creates `.template-version`;
-6. Prints the next steps;
+6. With `--adapters` — adds or updates managed blocks in root `AGENTS.md` and `CLAUDE.md` without clobbering existing content;
+7. Prints the next steps (including the adapters tip).
 
 **Update:**
-1. Reads `.template-version`;
-2. Compares with the current template version;
-3. Updates "always overwritten" files;
-4. Leaves "never overwritten" files untouched;
-5. Updates `.template-version`;
+1. Compares template-owned files and updates changed ones;
+2. Preserves the existing frontmatter of bundle-root `index.md` (OKF v0.3 requirement), taking the body from the template;
+3. Leaves user-owned files untouched (`WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, `log.md`);
+4. Refreshes existing adapter blocks; creates new adapters only with `--adapters`;
+5. Updates `.template-version`.
+
 ### Environment
 
-| Variable                 | Default                         | Purpose                         |
-| ------------------------ | ------------------------------- | ------------------------------- |
-| `OPENCODE_TEMPLATE_REPO` | `~/Projects/opencode-templates` | Path to the template repository |
+| Variable                | Default                          | Purpose |
+| ----------------------- | -------------------------------- | ------- |
+| `OKF_TEMPLATE_REPO`     | `~/Projects/opencode-templates`  | Path to the template repository (recommended) |
+| `OPENCODE_TEMPLATE_REPO`| —                                | Legacy alias for `OKF_TEMPLATE_REPO` |
 
 Override if your template clone lives elsewhere:
 
 ```bash
-OPENCODE_TEMPLATE_REPO=~/work/opencode-templates \
-  init-opencode ~/Projects/my-app
+OKF_TEMPLATE_REPO=~/work/opencode-templates \
+  init-okf ~/Projects/my-app
 ```
 
 ### Version file
 
-The template repository contains a `VERSION` file at its root (e.g., `v0.2.0`). `init-opencode` reads it and writes `.opencode/.template-version` with metadata:
+The template repository contains a `VERSION` file at its root (e.g., `0.3.0`). `init-okf` reads it and writes `.opencode/.template-version` with metadata:
 
 ```
-version: v0.2.0
-installed: 2026-09-21
+version: 0.3.0
+installed: 2026-12-20
 source: /home/user/Projects/opencode-templates
 ```
 
 `--diff` and `--update` use this to detect drift.
 ### What gets overwritten
 
-`--update` only touches "always overwritten" files. The full lists:
+`--update` only touches template-owned files. The full lists:
 
 **Never overwritten** (user-owned):
-- `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`
-- Dynamic artifacts you create in `issue/`, `playbook/`, `pr/`, `archive/`,
-  and non-template files in `analysis/`, `runbooks/`
+- `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, `log.md`
 
 **Always overwritten** (template-owned):
-- `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`
+- `AGENTS.md`, `index.md`, `SPEC_REFERENCE.md`
 - `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`,
   `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`,
   `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`,
   `_worklog.md`
 - `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`
 
-If you customized an "always overwritten" file, copy it to a new name (e.g., `_codestyle.local.md`) or move it to the "never" list in the script.
+Dynamic files you create in `issue/`, `playbook/`, `pr/`, `archive/`, and additional files in `analysis/` or `runbooks/` are not touched.
+
+If you customized an "always overwritten" file, copy it to a new name (e.g., `_codestyle.local.md`) or adjust the lists in the script.
+### Multi-agent adapters
+
+Auto-discovery differs by harness:
+
+| Agent | Entry file | Notes |
+| --- | --- | --- |
+| OpenCode | `.opencode/AGENTS.md` | Automatic; no adapter needed |
+| Codex | root `AGENTS.md` | Reads root/nested AGENTS.md by default |
+| Claude Code | `CLAUDE.md` or root `AGENTS.md` | Reads root AGENTS.md when no CLAUDE.md is present; our adapter adds `@AGENTS.md` and `@.opencode/AGENTS.md` to `CLAUDE.md` |
+| Cursor/Grok Build, Copilot, other AGENTS.md-aware tools | root `AGENTS.md` | Read root AGENTS.md |
+| Gemini CLI | `GEMINI.md` | Add `AGENTS.md` to `context.fileName` in settings |
+
+`--adapters` appends a managed block between `<!-- okf-bundle:start -->` and `<!-- okf-bundle:end -->` to root `AGENTS.md` and `CLAUDE.md`; existing text is preserved. `--remove-adapters` removes only those blocks and deletes a file if nothing else remains. Adapters point to the local `.opencode/` bundle, so keep them local too if the bundle is not committed.
 ### Verify installation
 
 ```bash
 # Check the script is in PATH
-which init-opencode
+which init-okf
 
 # Dry run in a test directory
 mkdir -p /tmp/test-project
-init-opencode /tmp/test-project
+init-okf /tmp/test-project
 ls -la /tmp/test-project/.opencode/
 
 # Update should be a no-op right after install
-init-opencode --update /tmp/test-project
+init-okf --update /tmp/test-project
 # → nothing to update
 ```
 ### Installing the script
@@ -617,9 +647,9 @@ init-opencode --update /tmp/test-project
 The script should already be in `~/.local/bin/`. If not — download it from the template repository:
 
 ```bash
-curl -fsSL <repo-url>/raw/main/bin/init-opencode \
-  -o ~/.local/bin/init-opencode
-chmod +x ~/.local/bin/init-opencode
+curl -fsSL <repo-url>/raw/main/bin/init-okf \
+  -o ~/.local/bin/init-okf
+chmod +x ~/.local/bin/init-okf
 ```
 
 ---
@@ -663,18 +693,17 @@ Findings describe state. To act, create a task in `_backlog.md`.
 
 ### Q: Where should I store the template repository clone?
 
-Recommended: `~/Projects/<org>/opencode-templates/`. One permanent clone — you push from it, and `init-opencode` pulls files from it.
+Recommended: `~/Projects/<org>/opencode-templates/`. One permanent clone — you push from it, and `init-okf` pulls files from it.
 
-Don't confuse it with `~/.config/opencode/` — that's where the global `AGENTS.md` lives.
+Don't confuse it with `~/.config/opencode/` — that's where OpenCode's global `AGENTS.md` lives.
 ### Q: How do I update the template in a project?
 
 ```bash
-init-opencode --diff ~/Projects/my-app   # preview
-init-opencode --update ~/Projects/my-app # apply
+init-okf --diff ~/Projects/my-app   # preview
+init-okf --update ~/Projects/my-app # apply
 ```
 
-Files with your data (`WORK_LOG.md`, `_decisions.md`, `_backlog.md`, `_concepts.md`,
- `_setup.md`) are not overwritten.
+User-owned files (`WORK_LOG.md`, `_decisions.md`, `_backlog.md`, `_concepts.md`, `log.md`) are not overwritten. The root `index.md` frontmatter is preserved; existing adapter blocks are refreshed, and new adapters are created only with `--adapters`.
 
 ### Q: What is a bundle?
 
@@ -682,7 +711,7 @@ An OKF term. The whole `.opencode/` directory. Not a file, not a repository — 
 
 ### Q: Why `index.md` and `log.md` if we have `AGENTS.md` and `WORK_LOG.md`?
 
-Formal OKF conformance. `index.md` and `log.md` are reserved names. In our template they act as **pointers** to our primary files (`AGENTS.md`, `WORK_LOG.md`).
+They are reserved OKF files, not concepts. `index.md` is the optional bundle metadata (`okf_version: "0.3"`) and table of contents; subdirectory `index.md` files have no frontmatter. `log.md` is a user-owned OKF chronological log (`## YYYY-MM-DD`, newest first, no frontmatter). Neither is a pointer.
 
 ### Q: Why doesn't AGENTS.md store code style?
 
@@ -705,7 +734,7 @@ Put X in `AGENTS.md`. It's the only file always in context. But remember: the la
 For each microservice/package — its own `.opencode/AGENTS.md`. Shared rules — in the parent `.opencode/AGENTS.md` at the monorepo root.
 ### Q: Does `_decisions.md` grow forever?
 
-Yes, but that's fine. Accepted ADRs are **not edited** (except `Status`). Old entries are history. If you have 100+ ADRs — consider pruning (mark as `deprecated`).
+Yes, but that's fine. Accepted ADRs are **not edited** (except `Status`). Old entries are history. If you have 100+ ADRs — consider pruning: mark the ADR `status: deprecated` and add `superseded_by: <path>` pointing to the replacement.
 ### Q: Why `_backlog.md` if there are GitHub Issues?
 
 The backlog is a **draft**, Issues are **confirmed tasks**. The backlog is cheap to write, Issues require formulation, labels, assignee.
@@ -753,11 +782,12 @@ A bad `AGENTS.md` is like a cluttered desk. A good one is like an organizer with
 We build on OKF because:
 - **Simplicity.** Markdown + frontmatter. No binary formats.
 - **Portability.** Works with `cat`, `git clone`, any editor.
-- **Standard.** Google Cloud, open format, stable spec.
-- **Extensibility.** OKF explicitly permits extra fields and extensions.
+- **Standard.** Open Knowledge Format with explicit versioning policy.
+- **Extensibility.** OKF allows extension keys; we namespace ours as `x-okf-bundle-*`.
 
-Our template is an OKF-inspired bundle with extensions for AI agent tasks. Not strictly conformant, but following the spirit of the spec.
+Our template is a conformant OKF v0.3 bundle with extensions for AI agent tasks.
 
 ---
-_Full OKF v0.2 guide: [SPEC.md](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)_
+
+_Full OKF v0.3 guide: [SPEC.md](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)_
 _Local extract: [`SPEC_REFERENCE.md`](SPEC_REFERENCE.md)_
