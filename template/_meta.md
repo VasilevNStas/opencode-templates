@@ -52,13 +52,15 @@ If this bundle was installed via `init-opencode`:
 init-opencode --update <project-dir>
 ```
 
-- **Never overwritten:** `WORK_LOG.md`, `_decisions.md`, `_backlog.md`,
-  `_concepts.md`, `_setup.md`, `_meta.md`, `analysis/*`, `runbooks/*`, `issue/*`,
-  `playbook/*`, `pr/*`, `archive/*`
-- **Always overwritten:** `_codestyle.md`, `_ci.md`, `_commands.md`,
-  `_files.md`, `_glossary.md`, `_security.md`, `_troubleshooting.md`,
-  `_templates.md`, `_env.md`, `_worklog.md`, `AGENTS.md`, `index.md`,
-  `log.md`, `SPEC_REFERENCE.md`, `_meta.md`
+- **Never overwritten:** `WORK_LOG.md`, `_backlog.md`, `_concepts.md`,
+  `_decisions.md`, and dynamic artifacts you create in `issue/`, `playbook/`,
+  `pr/`, `archive/`, `analysis/`, `runbooks/`
+- **Always overwritten:** `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`,
+  `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`,
+  `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`,
+  `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`,
+  `_worklog.md`, `analysis/index.md`, `analysis/_finding.md`,
+  `runbooks/index.md`, `runbooks/_runbook.md`
 - **Diff preview:**
   ```bash
   init-opencode --diff <project-dir>

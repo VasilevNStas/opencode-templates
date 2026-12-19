@@ -1,8 +1,7 @@
 {
   "name": "opencode-templates",
   "version": "0.2.0",
-  "description": "A local knowledge bundle for working with AI agents through [OpenCode](https://opencode.ai). Lazy-loaded markdown files, OKF-inspired, never committed to your project.",
-  "main": "index.js",
+  "description": "A local knowledge bundle for working with AI agents through OpenCode. Lazy-loaded markdown files, OKF-inspired, never committed to your project.",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "format:md": "prettier --write \"**/*.md\""
@@ -13,7 +12,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/VasilevNStas/opencode-templates/issues"

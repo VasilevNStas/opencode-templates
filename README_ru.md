@@ -456,21 +456,17 @@ source: /home/user/Projects/opencode-templates
 `--update` трогает только файлы из списка «always overwritten».
 Полные списки:
 **Никогда не перезаписываются** (ваши данные):
-- `WORK_LOG.md`
-- `_concepts.md`
-- `_setup.md`
-- `_decisions.md`
-- `_backlog.md`
-- `_meta.md`
-- Всё содержимое `analysis/`, `runbooks/`, `issue/`, `playbook/`,
-  `pr/`, `archive/`
+- `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`
+- Динамические артефакты, которые вы создаёте сами в `issue/`, `playbook/`,
+  `pr/`, `archive/`, а также прочие файлы в `analysis/`, `runbooks/`
 
 **Всегда перезаписываются** (шаблонные):
-
 - `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`
-- `_codestyle.md`, `_ci.md`, `_commands.md`, `_files.md`,
-  `_glossary.md`, `_security.md`, `_troubleshooting.md`,
-  `_templates.md`, `_env.md`, `_worklog.md`
+- `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`,
+  `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`,
+  `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`,
+  `_worklog.md`
+- `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`
 
 Если вы кастомизировали файл из «always overwritten» — скопируйте его под другим именем (например, `_codestyle.local.md`) или перенесите в список «never» в скрипте.
 ### Проверка установки
@@ -498,9 +494,9 @@ init-opencode --diff ~/Projects/my-app
 init-opencode --update ~/Projects/my-app
 ```
 
-**Never overwritten:** `WORK_LOG.md`, `_decisions.md`, `_backlog.md`, `_concepts.md`, `_setup.md`, `analysis/*`, `runbooks/*`, `issue/*`, `playbook/*`, `pr/*`, `archive/*`
+**Never overwritten:** `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, а также динамические артефакты, которые вы создаёте сами в `issue/`, `playbook/`, `pr/`, `archive/`, `analysis/`, `runbooks/`.
 
-**Always overwritten:** `_codestyle.md`, `_ci.md`, `_commands.md`, `_files.md`, `_glossary.md`, `_security.md`, `_troubleshooting.md`, `_templates.md`, `AGENTS.md`, `index.md`, `log.md`, `_meta.md`
+**Always overwritten:** `AGENTS.md`, `index.md`, `log.md`, `SPEC_REFERENCE.md`, `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`, `_env.md`, `_files.md`, `_glossary.md`, `_meta.md`, `_performance.md`, `_release.md`, `_security.md`, `_setup.md`, `_templates.md`, `_testing.md`, `_troubleshooting.md`, `_worklog.md`, `analysis/index.md`, `analysis/_finding.md`, `runbooks/index.md`, `runbooks/_runbook.md`.
 
 ---
 ## Сценарии работы

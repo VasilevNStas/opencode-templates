@@ -67,8 +67,8 @@ EMPTY_DIRS=(
   "issue"           # PROJECT_SUMMARY_<N>.md — issue snapshots
   "playbook"        # PLAYBOOK_<N>.md — solution strategies
   "pr"              # PR_<N>.md — pull request descriptions
-  "analysis"        # Deep analysis findings (F-001-xxx.md)
-  "runbooks"        # Incident response procedures (db-failover.md)
+  # NOTE: analysis/index.md and analysis/_finding.md are in ALWAYS_OVERWRITE
+  # NOTE: runbooks/index.md and runbooks/_runbook.md are in ALWAYS_OVERWRITE
   "archive"         # Completed issue artifacts moved here after merge
 )
 
@@ -87,10 +87,12 @@ warn() { printf '! %s\n' "$*" >&2; }
 
 # Show usage information and exit.
 usage() {
-  cat <<'EOF'
+  cat <<EOF
 Usage: init-opencode [options] <project-dir>
 
 Install or update the OpenCode template bundle in <project-dir>/.opencode/.
+
+Template dir: $TEMPLATE_DIR
 
 Options:
   --analyze    Install and hint the agent to analyze the repository
@@ -99,8 +101,8 @@ Options:
   --help       Show this help
 
 Environment:
-  OPENCODE_TEMPLATE_REPO   Path to the template repository
-                           (default: ~/Projects/opencode-templates)
+  OPENCODE_TEMPLATE_REPO   Path to the template repository root
+                           (default: auto-detected from script location)
 
 Examples:
   init-opencode ~/Projects/my-app
@@ -114,6 +116,14 @@ EOF
 check_template() {
   [ -d "$TEMPLATE_DIR" ] || die "template not found at $TEMPLATE_DIR
 Set OPENCODE_TEMPLATE_REPO or clone the template repository."
+}
+
+# Verify that the template directory contains .md files (not an empty/corrupt repo).
+check_template_contents() {
+  local md_count
+  md_count=$(find "$TEMPLATE_DIR" -maxdepth 1 -name '*.md' -type f | wc -l)
+  [ "$md_count" -gt 0 ] || die "no .md files found in $TEMPLATE_DIR
+The template repository may be corrupt or misconfigured."
 }
 
 # Read the VERSION file from the template repo, stripping whitespace.
@@ -150,6 +160,7 @@ cmd_install() {
   local oc="$target/.opencode"
 
   check_template
+  check_template_contents
 
   # Back up existing bundle to preserve user work during reinstall
   if [ -d "$oc" ]; then
@@ -163,7 +174,7 @@ cmd_install() {
 
   # Copy ALL files from template/ — including never-overwrite ones
   # During initial install we want everything, even WORK_LOG.md etc.
-  cp -R "$TEMPLATE_DIR/." "$oc/"
+  cp -RL "$TEMPLATE_DIR/." "$oc/" 2>/dev/null || cp -R "$TEMPLATE_DIR/." "$oc/"
 
   # Create empty directories that will be populated by agents later
   for d in "${EMPTY_DIRS[@]}"; do
@@ -176,12 +187,13 @@ cmd_install() {
   info "done."
   echo
   echo "Next steps:"
-  echo "  1. cd $target"
-  echo "  2. open OpenCode in this directory"
+  echo "  1. Verify installed files: ls -la .opencode/"
+  echo "  2. Read AGENTS.md for navigation guide"
+  echo "  3. open OpenCode in this directory"
   if [ "$analyze" = "yes" ]; then
-    echo "  3. say: \"Analyze the repository and fill in the template.\""
+    echo "  4. Say to agent: Analyze the full repository structure, build commands, dependencies, and architecture. Then populate every .opencode/ template file with actual values — not placeholders like <full build command>"
   else
-    echo "  3. say: \"Starting a new project — help me fill in the template.\""
+    echo "  4. Say to agent: Read each file in .opencode/ and replace placeholder content with real data from my project. Use AGENTS.md as your guide — start with _meta.md and work through the structure systematically"
   fi
 }
 
@@ -193,6 +205,7 @@ cmd_update() {
   local oc="$target/.opencode"
 
   check_template
+  check_template_contents
   [ -d "$oc" ] || die "no .opencode/ in $target — run install first"
 
   local updated=0
@@ -215,6 +228,12 @@ cmd_update() {
     write_version_file "$oc"
     info "$updated file(s) updated"
   fi
+
+  # Ensure all expected subdirectories exist (in case user deleted one manually)
+  for d in "${EMPTY_DIRS[@]}"; do
+    [ -z "$d" ] && continue
+    mkdir -p "$oc/$d"
+  done
 }
 
 # Show differences between template files and installed bundle without changing anything.
@@ -224,12 +243,20 @@ cmd_diff() {
   local oc="$target/.opencode"
 
   check_template
+  check_template_contents
   [ -d "$oc" ] || die "no .opencode/ in $target"
 
   local found=0
   for f in "${ALWAYS_OVERWRITE[@]}"; do
     [ -f "$TEMPLATE_DIR/$f" ] || continue
-    if ! cmp -s "$TEMPLATE_DIR/$f" "$oc/$f" 2>/dev/null; then
+    if [ ! -f "$oc/$f" ]; then
+      # File doesn't exist in bundle yet — show as "will be created"
+      echo
+      echo "=== $f ==="
+      echo "--- (file not yet installed) ---"
+      diff -u /dev/null "$TEMPLATE_DIR/$f" || true
+      found=$((found + 1))
+    elif ! cmp -s "$TEMPLATE_DIR/$f" "$oc/$f" 2>/dev/null; then
       echo
       echo "=== $f ==="
       diff -u "$oc/$f" "$TEMPLATE_DIR/$f" || true
@@ -268,6 +295,9 @@ main() {
 
   [ -n "$target" ] || { usage; exit 1; }
   [ -d "$target" ] || die "directory not found: $target"
+
+  # Strip trailing slash if present
+  target="${target%/}"
 
   case "$mode" in
     install) cmd_install "$target" "$analyze" ;;

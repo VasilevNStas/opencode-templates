@@ -3,11 +3,9 @@
 ## Назначение
 
 `init-opencode` устанавливает или обновляет шаблонную коллекцию файлов `.opencode/`
-в проекте. Эта коллекция используется OpenCode (и другими AI-агентами) как
-контекст: описывает архитектуру, правила, командный справочник и рабочие процессы.
+в проекте. Эта коллекция используется OpenCode (и другими AI-агентами) как контекст: описывает архитектуру, правила, командный справочник и рабочие процессы.
 
-После установки в `.opencode/` агенты могут читать контекст проекта, не нуждаясь
-в полном доступе ко всей кодовой базе
+После установки в `.opencode/` агенты могут читать контекст проекта, не нуждаясь в полном доступе ко всей кодовой базе
 
 ---
 
@@ -16,19 +14,20 @@
 ### Через symlink (рекомендуется)
 
 ```bash
-# Клонируйте этот репозиторий куда-нибудь на диск
-git clone https://github.com/anomalyco/opencode-templates ~/Projects/opencode-templates
+# Клонируйте этот репозиторий куда-нибудь на диск (например):
+git clone https://github.com/anomalyco/opencode-templates ~/ai/opencode-templates
 
-# Создайте символическую ссылку в PATH
+# Создайте символическую ссылку в PATH (подставьте свой путь):
 mkdir -p ~/.local/bin
-ln -sf ~/Projects/opencode-templates/bin/init-opencode ~/.local/bin/init-opencode
+ln -sf ~/ai/opencode-templates/bin/init-opencode ~/.local/bin/init-opencode
+chmod +x ~/.local/bin/init-opencode
 ```
 
 ### Через копирование
 
 ```bash
-git clone https://github.com/anomalyco/opencode-templates ~/Projects/opencode-templates
-cp ~/Projects/opencode-templates/bin/init-opencode ~/.local/bin/
+git clone https://github.com/anomalyco/opencode-templates ~/ai/opencode-templates
+cp ~/ai/opencode-templates/bin/init-opencode ~/.local/bin/
 chmod +x ~/.local/bin/init-opencode
 ```
 
@@ -42,16 +41,21 @@ init-opencode --help
 
 ---
 
-## Переменная окружения OPENCODE_TEMPLATE_REPO
+## Переменная окружения `OPENCODE_TEMPLATE_REPO` (необязательно)
 
-По умолчанию скрипт ищет шаблоны в `$HOME/Projects/opencode-templates/template/`
-Если репозиторий лежит в другом месте, настройте переменную:
+Если хотите, добавьте в shell config (`~/.zshrc`, `~/.bash_profile` или `~/.bashrc`):
 
 ```bash
-export OPENCODE_TEMPLATE_REPO=/path/to/your/opencode-templates
+export OPENCODE_TEMPLATE_REPO=<путь_к_клону_opencode_templates>
 ```
 
-Можно добавить в `~/.zshrc` или `~/.bash_profile`, чтобы работало всегда
+Например, если клонировали в `~/ai/opencode-templates`:
+
+```bash
+export OPENCODE_TEMPLATE_REPO=~/ai/opencode-templates
+```
+
+Эта переменная используется для сравнения версий при `--update` и проверки актуальности bundle. Иначе скрипт автоматически определяет расположение шаблонов по пути самого себя (через `${TEMPLATE_DIR}`) и всегда указывает точное местоположение в `.template-version`.
 
 ---
 
@@ -94,17 +98,38 @@ init-opencode --update ~/Projects/my-app
 
 Как работает обновление:
 
-| Файл                 | Поведение       | Почему                                               |
-| -------------------- | --------------- | ---------------------------------------------------- |
-| AGENTS.md            | ✅ Обновится    | Шаблон рабочей логики — должен оставаться актуальным |
-| index.md             | ✅ Обновится    | Оглавление bundle                                    |
-| _security.md         | ✅ Обновится    | Политика безопасности — критично держать свежей      |
-| _templates.md        | ✅ Обновится    | Шаблоны PR/issue/playbook                            |
-| analysis/_finding.md | ✅ Обновится    | Шаблон для findings                                  |
-| WORK_LOG.md          | ❌ Не обновится | Содержит историю ваших сессий                        |
-| _backlog.md          | ❌ Не обновится | Пользовательский бэклог                              |
-| _concepts.md         | ❌ Не обновится | Заполняется под конкретный проект                    |
-| _decisions.md        | ❌ Не обновится | ADR-журнал решений команды                           |
+| Файл / директория    | Поведение       | Почему                            |
+| -------------------- | --------------- | --------------------------------- |
+| AGENTS.md            | ✅ Обновится    | Точка входа — структура workflow  |
+| index.md             | ✅ Обновится    | Оглавление bundle                 |
+| log.md               | ✅ Обновится    | Указатель на changelog            |
+| SPEC_REFERENCE.md    | ✅ Обновится    | Выдержка из OKF spec              |
+| _api.md              | ✅ Обновится    | API справочник                    |
+| _ci.md               | ✅ Обновится    | CI воркфлоу                       |
+| _codestyle.md        | ✅ Обновится    | Правила код-стайла                |
+| _commands.md         | ✅ Обновится    | Справочник команд                 |
+| _env.md              | ✅ Обновится    | Карта окружений                   |
+| _files.md            | ✅ Обновится    | Навигация по кодовой базе         |
+| _glossary.md         | ✅ Обновится    | Глоссарий доменных терминов       |
+| _meta.md             | ✅ Обновится    | Организация bundle (шаблон)       |
+| _performance.md      | ✅ Обновится    | Производительность и бенчмарки    |
+| _release.md          | ✅ Обновится    | Процесс релизов                   |
+| _security.md         | ✅ Обновится    | Политика безопасности             |
+| _setup.md            | ✅ Обновится    | Инструкции по запуску проекта     |
+| _templates.md        | ✅ Обновится    | Шаблоны PR/issue/playbook         |
+| _testing.md          | ✅ Обновится    | Стратегия тестирования            |
+| _troubleshooting.md  | ✅ Обновится    | Диагностика локальных проблем     |
+| _worklog.md          | ✅ Обновится    | Шаблон записи лога                |
+| analysis/index.md    | ✅ Обновится    | Индекс findings                   |
+| analysis/_finding.md | ✅ Обновится    | Шаблон finding                    |
+| runbooks/index.md    | ✅ Обновится    | Индекс runbooks                   |
+| runbooks/_runbook.md | ✅ Обновится    | Шаблон runbook                    |
+| WORK_LOG.md          | ❌ Не обновится | Содержит историю рабочих сессий   |
+| _backlog.md          | ❌ Не обновится | Пользовательский бэклог           |
+| _concepts.md         | ❌ Не обновится | Заполняется под конкретный проект |
+| _decisions.md        | ❌ Не обновится | ADR-журнал решений команды        |
+
+Динамические артефакты, которые вы создаёте сами (`issue/*`, `playbook/*`, `pr/*`, `archive/*`, а также прочие файлы в `analysis/` и `runbooks/`), `--update` не трогает — их нет в `ALWAYS_OVERWRITE`.
 
 Проверка различий:
 
@@ -204,9 +229,10 @@ init-opencode --update .
 ### Обновился OS, потерялся PATH
 
 ```bash
-# Пересоздайте symlink
+# Пересоздайте symlink (подставьте свой путь к клону):
 rm -f ~/.local/bin/init-opencode
-ln -s ~/Projects/opencode-templates/bin/init-opencode ~/.local/bin/init-opencode
+ln -sf ~/ai/opencode-templates/bin/init-opencode ~/.local/bin/init-opencode
+chmod +x ~/.local/bin/init-opencode
 ```
 
 ---
@@ -227,7 +253,7 @@ ln -s ~/Projects/opencode-templates/bin/init-opencode ~/.local/bin/init-opencode
 ```bash
 # Найдите последнюю резервную копию
 ls -la ~/.opencode.bak.*  # нет, это в корне проекта:
-ls -la /Users/vstas/AI_Projects/my-app/.opencode.bak.*
+ls -la .opencode.bak.*
 
 # Или просто переустановите
 init-opencode .
@@ -235,26 +261,26 @@ init-opencode .
 
 Бэкапы сохраняются с timestamp. Старые можно удалить вручную через пару недель.
 
-### Q: Can I add my own files?
+### Q: Могу ли я добавить свои файлы?
 
-Yes! Just put them directly in `.opencode/`. The update mechanism only touches
-files listed in ALWAYS_OVERWRITE. Your custom files stay untouched.
+Да. Просто положите их напрямую в `.opencode/`. Механизм обновления трогает
+только файлы из списка ALWAYS_OVERWRITE. Ваши пользовательские файлы остаются нетронутыми.
 
-### Q: How do I know if my bundle is up-to-date?
+### Q: Как узнать, что мой bundle актуален?
 
-Check `.opencode/.template-version`:
+Проверьте `.opencode/.template-version`:
 
 ```bash
 cat .opencode/.template-version
-# version: 0.2.0
-# installed: 2026-09-22
-# source: /Users/vstas/Projects/opencode-templates
+# version: <current-template-version>
+# installed: <install-date>
+# source: <path-to-opencode-templates-repo>
 ```
 
-Compare `version` with contents of `/Users/vstas/Projects/opencode-templates/VERSION`.
-If they differ, run `init-opencode --update .`.
+Сравните поле `version` с содержимым `$OPENCODE_TEMPLATE_REPO/VERSION`.
+Если они отличаются, запустите `init-opencode --update .`.
 
-### Q: What's the difference between install and update?
+### Q: В чём разница между установкой и обновлением?
 
 | Команда   | Делает                                     | Кого трогаем          | Когда использовать             |
 | --------- | ------------------------------------------ | --------------------- | ------------------------------ |
@@ -262,38 +288,35 @@ If they differ, run `init-opencode --update .`.
 | `update`  | Только изменение, старые данные не трогаем | ONLY_ALWAYS_OVERWRITE | После изменений в шаблоне      |
 | `diff`    | Покажет что поменяется без записи          | N/A                   | Предпросмотр перед обновлением |
 
-### Q: Why does --update skip certain files?
+### Q: Почему --update пропускает некоторые файлы?
 
-Files like `WORK_LOG.md` accumulate project history. Overwriting them would
-erase your session records, decisions made over months, and backlog items.
+Файлы вроде `WORK_LOG.md` накапливают историю проекта. Их перезапись стерла бы записи о сессиях, решения, принятые за месяцы, и пункты бэклога.
 
-These are intentionally classified as user-owned vs. template-owned.
-Template-owned files (like `_templates.md` or `AGENTS.md`) serve structural
-purposes — their job is to guide AI agents correctly, so staying current
-matters more than preserving any local modifications.
+Они намеренно разделены на «пользовательские» и «шаблонные».
+Шаблонные файлы (типа `_templates.md` или `AGENTS.md`) служат структурным целям — их задача правильно направлять AI-агентов, поэтому актуальность важнее сохранения локальных изменений.
 
-### Q: How does agent lazy loading work?
+### Q: Как работает ленивая загрузка файлов агентом?
 
-When an AI-agent starts a session, it reads `AGENTS.md` first (~70 lines).
-That file contains a table mapping topic → filename. Agent only loads the
-specific files it needs for the current task, not all 25+ files at once.
+Когда AI-агент начинает сессию, он сначала читает `AGENTS.md` (~70 строк).
+В этом файле есть таблица соответствия тема → имя файла. Агент загружает только те файлы, которые нужны для текущей задачи, а не все 25+ файлов сразу.
 
-This saves tokens and keeps context manageable. For example:
+Это экономит токены и держит контекст управляемым. Например:
 
-- Working on a failing test? Read `_testing.md` + `_ci.md`
-- Setting up a new dev environment? Read `_setup.md` + `_commands.md`
-- Troubleshooting locally? Read `_troubleshooting.md` + `_env.md`
+- Работаете над падающим тестом? Прочитайте `_testing.md` + `_ci.md`
+- Настраиваете новую среду разработки? Прочитайте `_setup.md` + `_commands.md`
+- Диагностика локальных проблем? Прочитайте `_troubleshooting.md` + `_env.md`
 
 ---
 
 ## Совместимость
 
-Формат соответствует OKF v0.2. Визуально совместим с v0.1 через fallback (legacy timestamp).
-будут видеть только `timestamp` → `generated.at` (fallback), `sources:`
-игнорируются, но не ломают чтение.
+Пакеты OKF v0.2 полностью описывают формат. Пакеты v0.1 (с legacy `timestamp` и body `# Citations`) потребляются корректно: потребители v0.2 считывают `generated` вместо `timestamp`, а также `sources` вместо `# Citations`. Отсутствие новых полей не ломает потребление.
 
 Потребители OKF v0.2 получают дополнительные сигналы доверия:
 
-- `generated.by/at` — кто и когда создал документ
-- `status: stable/draft` — жизненный цикл концепта
-- `sources` — provenance с credibility signals (author, last_modified)
+- `generated: {by, at}` — производитель документа (human, agent, process) и время создания/последнего изменения
+- `status: draft | stable | deprecated` — жизненный цикл концепта
+- `sources:` — provenance внешних источников с credibility сигналами (author, last_modified, usage_count)
+- `verified: [{by, at}]` — ручная или машинная верификация утверждений внутри документа
+- `stale_after` — дата, после которой документ считается устаревшим
+- `attestation` — санкционированные вычисления для Attested Computation

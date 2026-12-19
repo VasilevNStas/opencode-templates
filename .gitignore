@@ -11,6 +11,7 @@ yarn-error.log*
 Thumbs.db
 .idea/
 .vscode/
+.obsidian/
 *.swp
 *~
 
@@ -28,3 +29,6 @@ coverage/
 tmp/
 *.tmp
 *.log
+
+# Local-only knowledge bundle — never committed
+.opencode/

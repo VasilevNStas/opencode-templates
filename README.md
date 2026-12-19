@@ -15,8 +15,10 @@ Clone the template repository and link the installer:
 
 ```bash
 git clone <repo-url> ~/Projects/opencode-templates
+mkdir -p ~/.local/bin
 ln -s ~/Projects/opencode-templates/bin/init-opencode \
       ~/.local/bin/init-opencode
+chmod +x ~/.local/bin/init-opencode
 ```
 
 Ensure `~/.local/bin` is in `$PATH`. Then verify:
