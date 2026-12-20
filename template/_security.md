@@ -2,7 +2,7 @@
 type: security
 title: "Security & Secrets"
 description: "How secrets are handled, what must never be committed"
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 status: stable
 stale_after: 2027-12-31
 tags: [security, secrets]

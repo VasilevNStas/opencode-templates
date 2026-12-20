@@ -4,7 +4,7 @@ title: Knowledge Bundles for AI Agents, part I
 description: A practical guide to OKF and agent-ready codebases
 generated:
   by: human:author
-  at: 2026-09-23T00:00:00Z
+  at: 2026-12-20T00:00:00Z
 tags:
   - okf
   - agents
@@ -814,7 +814,7 @@ OKF не диктует имена, он диктует **правила** (fron
 
 Механизм:
 
-1. Агент получает **точку входа** — `AGENTS.md`, маленький файл (~95 строк)
+1. Агент получает **точку входа** — `AGENTS.md`, маленький файл (~100 строк)
 2. В `AGENTS.md` — таблица: «если задача X → читай файл Y»
 3. Агент смотрит на задачу, определяет X, читает Y
 4. Работает

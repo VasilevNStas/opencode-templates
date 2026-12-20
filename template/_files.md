@@ -2,7 +2,7 @@
 type: files
 title: "Key Files Map"
 description: "Navigation guide to the codebase — what lives where"
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 status: stable
 tags: [files, navigation]
 ---

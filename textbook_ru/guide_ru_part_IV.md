@@ -4,7 +4,7 @@ title: "Knowledge Bundles for AI Agents, part IV"
 description: "A practical guide to OKF and agent-ready codebases"
 generated:
   by: human:author
-  at: 2026-09-23T00:00:00Z
+  at: 2026-12-20T00:00:00Z
 tags: [okf, agents, opencode, guide]
 ---
 
@@ -1558,7 +1558,7 @@ Minor bump для новых файлов, major для переименован
 - **`_setup.md`** — 60 строк
 - **`_troubleshooting.md`** — 80–100 строк (растёт)
 - **`_ci.md`** — 60–80 строк
-- **`AGENTS.md`** — ~95 строк
+- **`AGENTS.md`** — ~100 строк
 
 #### Anti-pattern 10: файлы без `generated`
 
@@ -2134,7 +2134,7 @@ OKF подчёркивает: знаний должно быть **ровно �
 
 **Длина файлов ограничена.**
 
-- `AGENTS.md` — ~95 строк.
+- `AGENTS.md` — ~100 строк.
 - `_setup.md` — 60 строк.
 - `_concepts.md` — 80 строк.
 - `_files.md` — 15–30 записей.
@@ -2185,7 +2185,7 @@ OKF подчёркивает: знаний должно быть **ровно �
 
 #### Как это работает в bundle
 
-**`AGENTS.md` — маленький.** ~95 строк.
+**`AGENTS.md` — маленький.** ~100 строк.
 **`_*.md` — читаются по триггеру.** Таблица в `AGENTS.md` говорит, **когда** читать какой файл.
 **Директории — читаются редко.** `analysis/`, `runbooks/` — только при необходимости.
 

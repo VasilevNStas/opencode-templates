@@ -2,7 +2,7 @@
 type: api
 title: "API Reference"
 description: "Public API — endpoints, methods, commands, authentication flow"
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 status: stable
 tags: [api, integration]
 ---

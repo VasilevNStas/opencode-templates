@@ -2,7 +2,7 @@
 type: setup
 title: "Local Setup"
 description: "How to get the project running locally from scratch"
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 status: stable
 tags: [setup, onboarding, dev-env]
 ---

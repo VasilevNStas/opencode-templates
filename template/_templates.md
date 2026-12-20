@@ -3,7 +3,7 @@ type: templates
 title: "Issue and PR Workflow Templates"
 description: "Standard templates for PROJECT_SUMMARY, PLAYBOOK, and PR descriptions"
 tags: [templates, workflow, issue, pr]
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 status: stable
 ---
 
@@ -33,7 +33,7 @@ x-okf-bundle-issue: "#<N>"
 title: "<title>"
 status: draft
 x-okf-bundle-state: in-progress
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 tags: [<tag>]
 ---
 
@@ -85,7 +85,7 @@ x-okf-bundle-issue: "#<N>"
 title: "<title>"
 status: draft
 x-okf-bundle-state: in-progress
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 tags: [<tag>]
 ---
 
@@ -129,7 +129,7 @@ x-okf-bundle-issue: "#<N>"
 title: "<PR title>"
 status: draft
 x-okf-bundle-state: in-review
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 ---
 
 ## Description

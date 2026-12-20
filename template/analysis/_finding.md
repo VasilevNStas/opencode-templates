@@ -5,7 +5,7 @@ description: "<one-line>"
 status: draft
 x-okf-bundle-severity: high | medium | low
 x-okf-bundle-state: open
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 tags: [finding, area]
 ---
 

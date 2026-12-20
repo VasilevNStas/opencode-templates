@@ -79,7 +79,7 @@ The bundle follows OKF v0.3 **with extensions** (see [OKF and this template](#ok
 | Eager (everything at once)   | Lazy (on demand)            |
 | ---------------------------- | --------------------------- |
 | One large AGENTS.md          | Core + topical files        |
-| 500+ lines always in context | ~95 lines + files on demand |
+| 500+ lines always in context | ~100 lines + files on demand |
 | Agent drowns in noise        | Agent stays focused         |
 
 ---
@@ -171,7 +171,7 @@ Full structure of `.opencode/`:
 
 | File        | Role                                      | Length      |
 | ----------- | ----------------------------------------- | ----------- |
-| `AGENTS.md` | Entry point. Project context + navigation | ~95 lines |
+| `AGENTS.md` | Entry point. Project context + navigation | ~100 lines |
 | `index.md`  | OKF bundle metadata + index                | ~45 lines   |
 | `log.md`    | OKF chronological log (user-owned)         | ~10 lines   |
 

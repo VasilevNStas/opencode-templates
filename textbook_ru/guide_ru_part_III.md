@@ -4,7 +4,7 @@ title: "Knowledge Bundles for AI Agents, part III"
 description: "A practical guide to OKF and agent-ready codebases"
 generated:
   by: human:author
-  at: 2026-09-23T00:00:00Z
+  at: 2026-12-20T00:00:00Z
 tags: [okf, agents, opencode, guide]
 ---
 

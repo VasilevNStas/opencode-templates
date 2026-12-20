@@ -4,7 +4,7 @@ title: "Knowledge Bundles for AI Agents, part II"
 description: "A practical guide to OKF and agent-ready codebases"
 generated:
   by: human:author
-  at: 2026-09-23T00:00:00Z
+  at: 2026-12-20T00:00:00Z
 tags: [okf, agents, opencode, guide]
 ---
 
@@ -3221,7 +3221,7 @@ type: spec-reference
 title: "OKF v0.3 — Open Knowledge Format"
 description: "Extract of the Open Knowledge Format specification for representing knowledge as markdown files"
 resource: "https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md"
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 status: stable
 stale_after: 2027-12-31
 tags: [okf, meta, spec]

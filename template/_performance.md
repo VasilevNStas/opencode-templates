@@ -2,7 +2,7 @@
 type: performance
 title: "Performance and Benchmarks"
 description: "Profiling tools, benchmarks, SLA/SLO targets, capacity planning"
-generated: { by: human:creator, at: 2026-09-22T00:00:00Z }
+generated: { by: human:creator, at: 2026-12-20T00:00:00Z }
 status: stable
 stale_after: 2027-12-31
 tags: [performance, profiling, monitoring]

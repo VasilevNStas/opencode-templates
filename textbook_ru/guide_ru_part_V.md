@@ -4,7 +4,7 @@ title: "Knowledge Bundles for AI Agents, part V"
 description: "A practical guide to OKF and agent-ready codebases"
 generated:
   by: human:author
-  at: 2026-09-23T00:00:00Z
+  at: 2026-12-20T00:00:00Z
 tags: [okf, agents, opencode, guide]
 ---
 
@@ -327,7 +327,7 @@ title: "..."
 
 | Файл                  | `type`            | Роль               | Размер  | Коммитится |
 | --------------------- | ----------------- | ------------------ | ------- | ---------- |
-| `AGENTS.md`           | `project-context` | Точка входа        | ~95     | Да         |
+| `AGENTS.md`           | `project-context` | Точка входа        | ~100     | Да         |
 | `index.md`            | — (reserved)      | OKF metadata + TOC | 45      | Да         |
 | `log.md`              | — (reserved)      | OKF-лог            | 10      | Да         |
 | `SPEC_REFERENCE.md`   | `spec-reference`  | Выдержка OKF v0.3  | 300     | Да         |
