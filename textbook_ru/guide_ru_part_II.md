@@ -1146,14 +1146,14 @@ What to check especially carefully
 
 Отвечает на вопрос: **«Что мы делали в прошлой сессии?»**
 
-Это **мета-файл**: инструкция для `WORK_LOG.md`, которого в шаблоне ещё нет — он создаётся при первой сессии.
+Это **мета-файл**: инструкция для `WORK_LOG.md`. `WORK_LOG.md` входит в шаблон как seed и заполняется по ходу сессий.
 
 #### `_worklog.md` vs `WORK_LOG.md`
 
 | `_worklog.md`              | `WORK_LOG.md`                   |
 | -------------------------- | ------------------------------- |
 | Шаблон и правила           | Сами записи                     |
-| В git-репозитории шаблонов | Локально, никогда не коммитится |
+| В шаблоне как seed         | Локально, не коммитится по умолчанию |
 | Не меняется                | Растёт с каждой сессией         |
 | Копируется во все проекты  | Уникален для проекта            |
 
@@ -2851,7 +2851,8 @@ tags: [meta, okf]
 # Bundle Meta
 
 This `.opencode/` directory is an OKF v0.3 bundle with extensions. It is
-**local only** — never committed to the project repository.
+**local by default** — `init-okf` adds `.opencode/` to the local
+`.git/info/exclude` when run inside a git repository.
 
 ## What's here
 
@@ -2880,7 +2881,7 @@ This bundle follows OKF v0.3 with the following extensions:
 | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `AGENTS.md` as entry point                                                                                      | Project context entry point alongside the reserved `index.md`   |
 | `_*.md` naming                                                                                                  | Prefix `_` marks reference files                                |
-| `x-okf-bundle-*` keys                                                                                           | Namespaced state, severity, issue, last-tested, incident-date   |
+| `x-okf-bundle-*` keys                                                                                           | Namespaced state, severity, issue, last-tested                  |
 | `WORK_LOG.md`                                                                                                   | Local work log, separate from the OKF `log.md`                  |
 | `log.md`                                                                                                        | Valid user-owned OKF log (`## YYYY-MM-DD`, newest first)        |
 | Subdirectories                                                                                                  | `issue/`,`playbook/`,`pr/`, `analysis/`, `runbooks/`,`archive/` |
@@ -2899,7 +2900,7 @@ init-okf --update <project-dir>
 - **Never overwritten (user-owned):** `WORK_LOG.md`, `_decisions.md`,
   `_backlog.md`, `_concepts.md`, `log.md`
 
-- **Always overwritten (template-owned):** `AGENTS.md`, `index.md`,
+- **Always overwritten (template-owned):** `.gitignore`, `AGENTS.md`, `index.md`,
   `SPEC_REFERENCE.md`, `_api.md`, `_ci.md`, `_codestyle.md`, `_commands.md`,
   `_env.md`, `_files.md`, `_glossary.md`, `_meta.md`, `_performance.md`,
   `_release.md`, `_security.md`, `_setup.md`, `_templates.md`, `_testing.md`,
@@ -2914,10 +2915,10 @@ init-okf --update <project-dir>
 
 ## Rules
 
-- **Never commit** this directory
+- **Keep this directory local by default** (auto-added to `.git/info/exclude` when in a git repo; see the caveat about running `init-okf` before `git init`)
 - **Never put secrets** in any file here
-- **Update `generated.at`** whenever you edit a file
-- **Use `x-okf-bundle-*`** for custom frontmatter keys
+- **Update `generated.at`** only for meaningful content changes (not formatting, whitespace, or link repair)
+- **Use `x-okf-bundle-*`** for custom frontmatter keys; consumers must not reject unknown keys and producers must preserve keys they do not know
 
 ## References
 

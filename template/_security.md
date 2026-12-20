@@ -15,7 +15,7 @@ sources:
   - id: github-sensitive-data
     resource: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
     title: Removing sensitive data from a repository
-    author: github-support
+    author: team:github-support
     last_modified: 2026-03-20
 ---
 

@@ -1,0 +1,386 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Optional OKF v0.3 bundle validator.
+# Usage: bin/validate-okf [bundle-dir] [--strict]
+# Default bundle dir: .opencode if present, otherwise template.
+# Requires only Ruby's standard library (Psych/YAML).
+
+require 'date'
+require 'find'
+require 'optparse'
+require 'time'
+require 'yaml'
+
+begin
+  require 'psych'
+rescue LoadError
+end
+
+RESERVED = %w[index.md log.md].freeze
+STANDARD_KEYS = %w[
+  type title description resource tags generated verified status
+  stale_after sources usage_window superseded_by runtime parameters
+  computation executor attester
+].freeze
+STATUS_VALUES = %w[draft stable deprecated].freeze
+DATE_RE = /^\d{4}-\d{2}-\d{2}$/.freeze
+DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.freeze
+ACTOR_RE = /^(?:human|team|process):.+$|^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.freeze
+ROOT_INDEX_KEYS = %w[okf_version title description license].freeze
+
+strict = false
+parser = OptionParser.new do |o|
+  o.banner = 'Usage: bin/validate-okf [bundle-dir] [--strict]'
+  o.on('--strict', 'Treat warnings as errors') { strict = true }
+  o.on('-h', '--help', 'Show this help') do
+    puts o
+    exit 0
+  end
+end
+args = parser.parse!(ARGV)
+dir = args.shift
+if args.any?
+  warn "validate-okf: unexpected arguments: #{args.join(' ')}"
+  exit 2
+end
+if dir.nil?
+  dir = File.directory?('.opencode') ? '.opencode' : 'template'
+end
+unless File.directory?(dir)
+  warn "validate-okf: bundle directory not found: #{dir}"
+  exit 2
+end
+
+errors = []
+warnings = []
+concepts = 0
+reserved_count = 0
+checked = 0
+
+def error(errors, file, line, msg)
+  errors << "#{file}#{line ? ":#{line}" : ''}: #{msg}"
+end
+
+def warning(warnings, file, line, msg)
+  warnings << "#{file}#{line ? ":#{line}" : ''}: #{msg}"
+end
+
+def scalar_string(value)
+  case value
+  when String then value
+  when Date then value.iso8601
+  when Time then value.utc.iso8601
+  when Integer, Float
+    value.to_s
+  else
+    nil
+  end
+end
+
+def valid_timestamp?(value)
+  return false if value.nil?
+  if value.is_a?(Date) && !value.is_a?(DateTime)
+    return true
+  end
+  if value.is_a?(Time) || value.is_a?(DateTime)
+    return true
+  end
+  return false unless value.is_a?(String)
+  s = value.strip
+  return false if s.empty?
+  if DATE_RE.match?(s)
+    begin
+      Date.iso8601(s)
+      return true
+    rescue ArgumentError
+      return false
+    end
+  end
+  return false unless DATETIME_RE.match?(s)
+  begin
+    Time.iso8601(s)
+    return true
+  rescue ArgumentError
+    return false
+  end
+end
+
+def parse_frontmatter(text)
+  lines = text.lines
+  return [nil, nil, nil] unless lines.first && lines.first.chomp == '---'
+  close_idx = nil
+  (1...lines.length).each do |i|
+    if lines[i].chomp == '---'
+      close_idx = i
+      break
+    end
+  end
+  return [nil, 1, 'missing closing --- delimiter'] if close_idx.nil?
+
+  raw = lines[1...close_idx].join
+  begin
+    data = YAML.safe_load(raw, permitted_classes: [Date, Time], aliases: false)
+  rescue Psych::SyntaxError => e
+    return [nil, (e.line || 1) + 1, "invalid YAML: #{e.message.strip}"]
+  rescue Psych::DisallowedClass => e
+    return [nil, 1, "disallowed YAML value: #{e.message}"]
+  end
+  return [nil, 1, 'frontmatter must be a YAML mapping'] unless data.is_a?(Hash)
+
+  top_keys = {}
+  lines[1...close_idx].each_with_index do |ln, idx|
+    next if ln =~ /^\s/ || ln.strip.empty? || ln.lstrip.start_with?('#')
+    if (m = ln.match(/^([A-Za-z_][A-Za-z0-9_-]*):/))
+      key = m[1]
+      if top_keys.key?(key)
+        return [nil, idx + 2, "duplicate frontmatter key: #{key}"]
+      end
+      top_keys[key] = true
+    end
+  end
+  [data, close_idx + 1, nil]
+end
+
+def check_timestamp(errors, field, value, file, &emit)
+  return if value.nil?
+  unless valid_timestamp?(value)
+    emit.call(file, nil, "#{field} is not an RFC 3339 timestamp: #{value.inspect}")
+  end
+end
+
+def check_window(errors, field, uw, file)
+  unless uw.is_a?(Hash)
+    errors << "#{file}: #{field} must be a mapping with from/to"
+    return
+  end
+  %w[from to].each do |k|
+    next if uw[k].nil?
+    next if valid_timestamp?(uw[k])
+    errors << "#{file}: #{field}.#{k} is not an RFC 3339 timestamp: #{uw[k].inspect}"
+  end
+end
+
+Find.find(dir) do |path|
+  next if path != dir && File.basename(path).start_with?('.')
+  next if File.directory?(path) && File.basename(path).start_with?('.')
+  next unless File.file?(path) && path.end_with?('.md')
+
+  rel = path.sub(/^#{Regexp.escape(dir)}\/?/, '')
+  next if rel.split('/').any? { |part| part.start_with?('.') }
+
+  checked += 1
+  text = File.read(path)
+  base = File.basename(path)
+  has_fm = text.lines.first&.chomp == '---'
+  data, fm_end_line, fm_error = if has_fm
+                                  parse_frontmatter(text)
+                                else
+                                  [nil, nil, nil]
+                                end
+
+  if fm_error
+    error(errors, rel, fm_end_line, fm_error)
+    next
+  end
+
+  if has_fm && data
+    fm_raw = text.lines[1...(fm_end_line - 1)].join
+    if fm_raw.match?(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?![Zz]|[+-]\d{2}:\d{2})/)
+      error(errors, rel, nil, 'timestamp is missing a UTC offset (RFC 3339 date-time requires Z or ±hh:mm)')
+    end
+  end
+
+  # Reserved files
+  if base == 'index.md'
+    reserved_count += 1
+    if rel == 'index.md'
+      next unless has_fm
+      if data.nil?
+        error(errors, rel, 1, 'root index.md frontmatter must be a mapping')
+        next
+      end
+      data.each do |k, v|
+        unless ROOT_INDEX_KEYS.include?(k) || k.start_with?('x-')
+          warning(warnings, rel, nil, "root index.md has unknown metadata key: #{k}")
+        end
+        next unless k == 'okf_version'
+        unless v.is_a?(String)
+          warning(warnings, rel, nil, "okf_version should be a quoted string, got #{v.inspect}")
+        end
+      end
+    elsif has_fm
+      error(errors, rel, 1, 'subdirectory index.md must NOT have frontmatter')
+    end
+    next
+  end
+
+  if base == 'log.md'
+    reserved_count += 1
+    if has_fm
+      error(errors, rel, 1, 'log.md must NOT have frontmatter')
+    end
+    h2 = text.lines.select { |l| l.start_with?('## ') }.map { |l| l.chomp.sub(/^##\s+/, '') }
+    bad = h2.reject { |h| h.match?(DATE_RE) }
+    if bad.any?
+      error(errors, rel, nil, "log.md date heading(s) must be YYYY-MM-DD; invalid: #{bad.join(', ')}")
+    end
+    dates = h2.select { |h| h.match?(DATE_RE) }
+    if dates.empty?
+      warning(warnings, rel, nil, 'log.md has no dated entries (## YYYY-MM-DD)')
+    elsif dates != dates.sort.reverse
+      warning(warnings, rel, nil, 'log.md date headings are not in newest-first order')
+    end
+    next
+  end
+
+  # Non-reserved .md
+  if !has_fm || data.nil?
+    warning(warnings, rel, nil, '.md without frontmatter (not a concept; allowed)')
+    next
+  end
+  if !data.key?('type') || scalar_string(data['type']).to_s.strip.empty?
+    warning(warnings, rel, nil, '.md without non-empty type (not a concept; allowed)')
+    next
+  end
+  concepts += 1
+
+  # Root index recommendation is checked when the root index exists.
+  unless data['type'].is_a?(String) && !data['type'].strip.empty?
+    error(errors, rel, nil, 'type must be a non-empty string')
+  end
+
+  data.each_key do |k|
+    next if STANDARD_KEYS.include?(k) || k.start_with?('x-')
+    warning(warnings, rel, nil, "custom key is not namespaced with x-: #{k}")
+  end
+
+  if data.key?('status')
+    st = scalar_string(data['status'])
+    unless STATUS_VALUES.include?(st)
+      warning(warnings, rel, nil, "unknown status value: #{data['status'].inspect} (not stable)")
+    end
+  end
+
+  if data.key?('generated')
+    gen = data['generated']
+    if !gen.is_a?(Hash)
+      error(errors, rel, nil, 'generated must be a mapping with by/at')
+    else
+      if !gen.key?('by') || scalar_string(gen['by']).to_s.strip.empty?
+        error(errors, rel, nil, 'generated.by is required')
+      end
+      unless gen['at'].nil?
+        check_timestamp(errors, 'generated.at', gen['at'], rel) { |f, l, m| error(errors, f, l, m) }
+      end
+    end
+  end
+
+  if data.key?('verified')
+    events = data['verified'].is_a?(Array) ? data['verified'] : [data['verified']]
+    events.each_with_index do |ev, i|
+      unless ev.is_a?(Hash) && ev.key?('by') && ev.key?('at')
+        warning(warnings, rel, nil, "verified[#{i}] must contain both by and at (entry will be ignored)")
+        next
+      end
+      check_timestamp(errors, "verified[#{i}].at", ev['at'], rel) { |f, l, m| error(errors, f, l, m) }
+    end
+  end
+
+  check_timestamp(errors, 'stale_after', data['stale_after'], rel) { |f, l, m| error(errors, f, l, m) } if data.key?('stale_after')
+
+  if data.key?('superseded_by')
+    if scalar_string(data['superseded_by']).to_s.strip.empty?
+      error(errors, rel, nil, 'superseded_by must be a non-empty path')
+    elsif scalar_string(data['status']) != 'deprecated'
+      warning(warnings, rel, nil, 'superseded_by is meaningful only with status: deprecated')
+    end
+  end
+
+  if data.key?('usage_window')
+    check_window(errors, 'usage_window', data['usage_window'], rel)
+  end
+
+  if data.key?('sources')
+    srcs = data['sources']
+    srcs = [srcs] unless srcs.is_a?(Array)
+    ids = {}
+    srcs.each_with_index do |src, i|
+      if !src.is_a?(Hash)
+        error(errors, rel, nil, "sources[#{i}] must be a mapping")
+        next
+      end
+      unless src.key?('resource') && scalar_string(src['resource']).to_s.strip != ''
+        error(errors, rel, nil, "sources[#{i}].resource is required")
+      end
+      if src.key?('id') && scalar_string(src['id']).to_s.strip.empty?
+        error(errors, rel, nil, "sources[#{i}].id must be non-empty")
+      end
+      if src['id'].is_a?(String) && ids[src['id']]
+        warning(warnings, rel, nil, "duplicate sources id: #{src['id']}")
+      end
+      ids[src['id']] = true if src['id'].is_a?(String)
+      if src.key?('last_modified')
+        check_timestamp(errors, "sources[#{i}].last_modified", src['last_modified'], rel) { |f, l, m| error(errors, f, l, m) }
+      end
+      if src.key?('author')
+        a = scalar_string(src['author'])
+        if a.nil? || a.strip.empty?
+          error(errors, rel, nil, "sources[#{i}].author must be an actor value")
+        elsif !ACTOR_RE.match?(a)
+          warning(warnings, rel, nil, "sources[#{i}].author does not follow actor convention: #{a.inspect}")
+        end
+      end
+      if src['usage_window']
+        uw = src['usage_window']
+        if uw.is_a?(Hash)
+          check_window(errors, "sources[#{i}].usage_window", uw, rel)
+        else
+          error(errors, rel, nil, "sources[#{i}].usage_window must be a mapping from/to")
+        end
+      end
+    end
+  end
+
+  if scalar_string(data['type']) == 'Attested Computation'
+    error(errors, rel, nil, 'Attested Computation requires runtime') unless data.key?('runtime') && !data['runtime'].to_s.strip.empty?
+    if data.key?('parameters') && data['parameters'].is_a?(Array)
+      data['parameters'].each_with_index do |param, i|
+        unless param.is_a?(Hash) && param.key?('name') && param.key?('type')
+          error(errors, rel, nil, "parameters[#{i}] requires name and type")
+        end
+      end
+    end
+  end
+end
+
+if concepts.zero? && reserved_count.zero?
+  warning(warnings, dir, nil, 'bundle has no concept documents or reserved files')
+end
+
+# Bundle-root metadata recommendation
+root_index = File.join(dir, 'index.md')
+if File.file?(root_index)
+  data, = parse_frontmatter(File.read(root_index))
+  if data.is_a?(Hash) && data.key?('okf_version')
+    # already validated above
+  else
+    warning(warnings, 'index.md', nil, 'bundle-root index.md has no okf_version metadata')
+  end
+else
+  warning(warnings, dir, nil, 'bundle has no bundle-root index.md with okf_version (recommended by v0.3)')
+end
+
+puts "validate-okf: #{dir} — checked #{checked} .md file(s): #{concepts} concept(s), #{reserved_count} reserved file(s)"
+warnings.each { |w| puts "warn:  #{w}" }
+errors.each { |e| puts "error: #{e}" }
+if errors.any?
+  puts "FAIL: #{errors.size} error(s), #{warnings.size} warning(s)"
+  exit 1
+elsif strict && warnings.any?
+  puts "FAIL (strict): #{warnings.size} warning(s)"
+  exit 1
+else
+  puts "OK: no errors (#{warnings.size} warning(s))"
+  exit 0
+end

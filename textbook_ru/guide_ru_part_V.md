@@ -242,7 +242,7 @@ title: "..."
 ├── _templates.md                 ← шаблоны issue/PR
 ├── _ci.md                        ← CI-workflow
 │
-├── WORK_LOG.md                   ← создаётся при первой сессии
+├── WORK_LOG.md                   ← seed из шаблона, заполняется по ходу сессий
 │
 ├── issue/                        ← активные PROJECT_SUMMARY
 ├── playbook/                     ← активные PLAYBOOK
@@ -327,7 +327,7 @@ title: "..."
 
 | Файл                  | `type`            | Роль               | Размер  | Коммитится |
 | --------------------- | ----------------- | ------------------ | ------- | ---------- |
-| `AGENTS.md`           | `project-context` | Точка входа        | 60–90   | Да         |
+| `AGENTS.md`           | `project-context` | Точка входа        | ~95     | Да         |
 | `index.md`            | — (reserved)      | OKF metadata + TOC | 45      | Да         |
 | `log.md`              | — (reserved)      | OKF-лог            | 10      | Да         |
 | `SPEC_REFERENCE.md`   | `spec-reference`  | Выдержка OKF v0.3  | 300     | Да         |
@@ -713,7 +713,7 @@ usage_window: { from: 2026-06-01, to: 2026-06-30 }
 - **Extension keys:** собственные ключи на любом уровне; SHOULD
   `x-<producer>-<name>`; future OKF never defines `x-`; unknown keys
   сохраняются. В нашем шаблоне: `x-okf-bundle-state`, `x-okf-bundle-severity`,
-  `x-okf-bundle-issue`, `x-okf-bundle-last-tested`, `x-okf-bundle-incident-date`.
+  `x-okf-bundle-issue`, `x-okf-bundle-last-tested`.
 
 **Наш словарь типов:** 26 значений; см. Appendix A.
 

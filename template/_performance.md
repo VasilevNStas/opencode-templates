@@ -15,7 +15,7 @@ sources:
   - id: hpbn-book
     resource: https://hpbn.co/
     title: High Performance Browser Networking
-    author: niels-prohaska
+    author: human:niels-prohaska
     last_modified: 2014-06-01
 ---
 

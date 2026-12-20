@@ -53,7 +53,9 @@ bundle/
 
 `index.md` and `log.md` are reserved names and are never concepts. Both are
 optional. Files and directories whose names start with `.` are not part of
-the bundle.
+the bundle. A bundle-root `index.md` with frontmatter identifies the bundle
+root when the bundle is a subdirectory of a larger repository (for example
+`.opencode/`).
 
 ## Concept documents
 
@@ -66,8 +68,10 @@ inside a bundle and do not affect conformance). Non-`.md` files are assets.
 
 The file must start with a line exactly `---` and the frontmatter ends at
 the next line exactly `---`. The block must parse as a YAML 1.2 core-schema
-mapping. Do not duplicate keys. Quote values that could be read as numbers
-or booleans (for example `okf_version: "0.3"`). Do not use custom YAML tags.
+mapping. Producers must not duplicate keys (consumers may reject duplicate
+keys). Producers should quote values that could be read as numbers or
+booleans (for example `okf_version: "0.3"`), should not use custom YAML
+tags, and should not re-serialize unchanged values when modifying a file.
 
 ```yaml
 ---
@@ -93,8 +97,8 @@ usage_window: { from: 2026-06-01, to: 2026-06-30 }
 ---
 ```
 
-**Required:** `type` (concept documents only). **Recommended:** `title`,
-`description`, `resource`, `tags`. All other fields are optional.
+**Required:** `type` (concept documents only). **Optional common fields:**
+`title`, `description`, `resource`, `tags`. All other fields are optional.
 
 #### Actors
 
@@ -126,8 +130,8 @@ should use date-time for `generated.at` and `verified[].at`.
   non-human actors → `machine-confirmed`; any current event with
   `human:<id>` → `human-reviewed`.
 - `status`: `draft`, `stable`, or `deprecated`. Absent means `stable`.
-  Unknown status values are not stable; consumers should keep and show the
-  raw value.
+  Unknown status values are not stable; consumers filtering for current
+  knowledge should exclude the concept, keep the raw value, and may warn.
 - `stale_after`: an absolute instant. Stale when `now >= stale_after`;
   stale means re-check, not false. Omit it when unknown; null/empty means
   absent. An unparseable value must not be treated as fresh; consumers
@@ -147,19 +151,25 @@ should use date-time for `generated.at` and `verified[].at`.
   `status: deprecated`. Consumers filtering for current knowledge should
   follow it and show the replacement.
 
+Unknown values for any field defined by the specification are kept by
+consumers and may trigger a warning. If an entry in a family (for example
+a `verified` event or a `sources` entry) is missing its required key,
+consumers should ignore that entry and warn rather than reject the bundle.
+
 #### Extension keys
 
 Producers may add keys at any level, including inside `sources` entries,
 `generated`, `verified` entries, `executor`, and `attester`. Consumers must
-not reject unknown keys and editors must preserve them. Future OKF versions
+not reject documents that contain unknown keys. A producer that modifies an
+existing file must keep the keys that it does not know. Future OKF versions
 never define keys starting with `x-`; producers should namespace their own
 keys as `x-<producer>-<name>`.
 
 ### 2. Body (Markdown)
 
 Body text is CommonMark with GFM tables and `[^label]` footnotes; do not
-depend on other extensions. Structured Markdown (headings, lists, tables,
-code blocks) is recommended for humans and agent extraction.
+depend on other extensions. No body sections are required. (This project
+uses structured Markdown by convention, not as an OKF requirement.)
 
 Conventional headings are only:
 
@@ -187,6 +197,9 @@ resolved as follows:
 - a path with a leading `/` resolves **from the bundle root**;
 - a value with a scheme (`https:`) is an absolute URL.
 
+A link refers to a concept when its target (without a `#fragment`) resolves
+to a concept file.
+
 Both in-bundle forms are valid. Values resolving outside the bundle root
 are external; consumers must not read them from the local filesystem. Link
 targets are URI references (RFC 3986); percent-encode reserved characters;
@@ -207,9 +220,12 @@ material, run instructions, and code; it is not required.
 `index.md` may exist at any directory level. A **subdirectory** `index.md`
 must not have frontmatter. A **bundle-root** `index.md` may have optional
 frontmatter metadata: `okf_version` (quoted string, e.g. `"0.3"`), `title`,
-`description`, `license` (SPDX identifier or path to a license file). A
-producer that regenerates the bundle-root `index.md` **must keep** its
-existing frontmatter (including extension keys).
+`description`, `license` (SPDX expression or path to a license file).
+Producers should put a bundle-root `index.md` with `okf_version` in each
+bundle. A producer that regenerates the bundle-root `index.md` **must
+keep** its existing frontmatter (including extension keys). Extension keys
+in the bundle-root metadata apply to the bundle itself, not to concepts
+inside it.
 
 The body has one or more sections; each heading groups entries as bullet
 items such as `* [Title](relative-url) - short description`. Entries should
@@ -235,8 +251,11 @@ computation that an agent may execute with supplied parameter values.
 - `computation` — optional path to the computation file. When absent, the
   inline computation is the first fenced code block inside a section headed
   `# Computation` (any ATX heading level; the section ends at the next
-  heading of the same or higher level). If neither exists, the concept is
-  not attestable. Producers should include exactly one fenced block.
+  heading of the same or higher level). If a `computation` file does not
+  exist, or neither a path nor an inline block exists, the concept is not
+  attestable. Producers should include exactly one fenced block when using
+  inline computation, and should not include a fenced block when
+  `computation` is set.
 - `executor` — optional `{resource: <path>, receipt: [<field>, ...]}`.
 - `attester` — optional `{resource: <path>}` pointing to deterministic
   attestation code (not an LLM).
@@ -244,11 +263,13 @@ computation that an agent may execute with supplied parameter values.
 Consumers must not show a value as attested unless both `runtime` and
 `attester` are present. The agent may choose permitted parameter values but
 must not write or edit the computation. The attester returns a mapping with
-at least `ok: true|false` and an optional `reason` string. Failed
-attestation should be shown, not silently dropped; gating on it is consumer
-policy. Verification checks the definition; attestation checks a single
-run. A deprecated or stale definition may still attest successfully, and a
-freshly verified definition still needs each run attested.
+at least `ok: true|false` and an optional `reason` string. §10.5
+(informative) recommends not showing a value whose attestation failed;
+§11.2 requires consumers to show a failed attestation rather than silently
+dropping it. Verification checks the definition; attestation checks a
+single run. A deprecated or stale definition may still attest
+successfully, and a freshly verified definition still needs each run
+attested.
 
 ## Conformance
 
@@ -281,14 +302,17 @@ declares its version with `okf_version` in the bundle-root `index.md`.
 Consumers that see an unknown version should make a best effort and should
 not refuse the bundle. Bundles declaring 0.2 or earlier, or no version, may
 use the fallbacks defined in the specification, including retrying bare
-path resolution from the bundle root.
+path resolution from the bundle root and legacy v0.1 forms (`timestamp`
+treated as `generated.at` if `generated` is absent, and body `# Citations`
+as legacy attribution).
 
 ## OKF goals
 
-1. Define a universal format that enrichment agents can write to
+1. Let producers — people, agents, and export pipelines — write knowledge
 2. Tell consumption agents how to read and traverse the knowledge
 3. Make knowledge exchangeable across systems and organizations
-4. Standardize a minimal set of required fields
+4. Standardize the small set of frontmatter fields that make an
+   agent-maintained corpus trustable; do not prescribe a runtime
 
 ## Non-goals
 
@@ -296,3 +320,5 @@ path resolution from the bundle root.
 - Prescribing storage or query infrastructure
 - Replacing domain-specific schemas (Avro, Protobuf, OpenAPI) — OKF
   references them, does not replace them
+- Specifying a packaging or invocation standard for the code that an
+  executor or attester refers to (OKF fixes the interface, not packaging)

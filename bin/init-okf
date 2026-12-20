@@ -11,15 +11,60 @@ set -euo pipefail
 # Configuration
 # ------------------------------------------------------------------------
 
-# Path to the template repository. Override with OKF_TEMPLATE_REPO.
-# OPENCODE_TEMPLATE_REPO is kept as a legacy alias.
-TEMPLATE_REPO="${OKF_TEMPLATE_REPO:-${OPENCODE_TEMPLATE_REPO:-$HOME/Projects/opencode-templates}}"
+# Resolve the real directory containing this script (following symlinks).
+resolve_script_dir() {
+  local src="${BASH_SOURCE[0]}" dir link hops=0
+  case "$src" in
+    */*) ;;
+    *) src=$(command -v "$src" 2>/dev/null) || return 1 ;;
+  esac
+  while [ -L "$src" ]; do
+    hops=$((hops + 1))
+    [ "$hops" -le 40 ] || return 1
+    dir=$(cd -P "$(dirname "$src")" 2>/dev/null && pwd -P) || return 1
+    link=$(readlink "$src") || return 1
+    case "$link" in
+      /*) src="$link" ;;
+      *) src="$dir/$link" ;;
+    esac
+  done
+  cd -P "$(dirname "$src")" 2>/dev/null && pwd -P
+}
+
+# Infer the template repository root from a script located at <repo>/bin/init-okf.
+detect_template_repo() {
+  local script_dir candidate
+  script_dir=$(resolve_script_dir) || return 1
+  candidate=$(cd -P "$script_dir/.." 2>/dev/null && pwd -P) || return 1
+  if [ -d "$candidate/template" ] && [ -f "$candidate/VERSION" ]; then
+    printf '%s\n' "$candidate"
+    return 0
+  fi
+  return 1
+}
+
+# Precedence: OKF_TEMPLATE_REPO -> OPENCODE_TEMPLATE_REPO -> auto-detected
+# repo from the script/symlink location -> $HOME/Projects/opencode-templates.
+resolve_template_repo() {
+  local detected
+  if [ -n "${OKF_TEMPLATE_REPO:-}" ]; then
+    printf '%s\n' "$OKF_TEMPLATE_REPO"
+  elif [ -n "${OPENCODE_TEMPLATE_REPO:-}" ]; then
+    printf '%s\n' "$OPENCODE_TEMPLATE_REPO"
+  elif detected=$(detect_template_repo 2>/dev/null); then
+    printf '%s\n' "$detected"
+  elif [ -n "${HOME:-}" ]; then
+    printf '%s\n' "$HOME/Projects/opencode-templates"
+  fi
+}
+
+TEMPLATE_REPO="$(resolve_template_repo)"
 
 # Where all .md templates live inside the repo
-TEMPLATE_DIR="$TEMPLATE_REPO/template"
+TEMPLATE_DIR="${TEMPLATE_REPO:+$TEMPLATE_REPO/template}"
 
 # Version number of this template (used for tracking what's installed)
-VERSION_FILE="$TEMPLATE_REPO/VERSION"
+VERSION_FILE="${TEMPLATE_REPO:+$TEMPLATE_REPO/VERSION}"
 
 # Files that must NEVER be overwritten by --update (user-owned).
 # These files accumulate project-specific content as work progresses.
@@ -35,6 +80,7 @@ NEVER_OVERWRITE=(
 # These are either pure templates (no user data yet) or structural helpers
 # whose purpose is to stay synchronized with the current template version.
 ALWAYS_OVERWRITE=(
+  ".gitignore"           # local-only ignore rules shipped with the bundle
   "AGENTS.md"            # project entry point + workflow — template guides structure
   "index.md"             # bundle TOC — mirrors AGENTS.md layout
   "SPEC_REFERENCE.md"    # OKF spec extract — must track latest OKF version
@@ -99,20 +145,26 @@ OpenCode reads .opencode/AGENTS.md automatically. Claude Code, Codex,
 Cursor, Copilot, and other AGENTS.md-aware agents can use optional
 root adapters (--adapters).
 
-Template dir: $TEMPLATE_DIR
+Template dir: ${TEMPLATE_DIR:-<unset>}
 
 Options:
   --analyze            Install and hint the agent to analyze the repository
   --adapters           Add/update root AGENTS.md and CLAUDE.md adapters for
-                       other agent harnesses (keeps existing content)
+                       other agent harnesses (keeps existing content).
+                       If .opencode/ already exists, changes only adapters;
+                       combine with --update to refresh the bundle too.
   --remove-adapters    Remove managed adapter blocks from root AGENTS.md/CLAUDE.md
-  --update             Update an existing bundle (only "always overwritten" files)
+                       (standalone flag; cannot be combined with other actions)
+  --update             Update an existing bundle (template-owned files only);
+                       preserves existing frontmatter of root index.md
   --diff               Show what would change without writing
   --help               Show this help
 
 Environment:
-  OKF_TEMPLATE_REPO        Path to the template repository root
-                           (recommended; default: \$HOME/Projects/opencode-templates)
+  OKF_TEMPLATE_REPO        Path to the template repository root (recommended)
+                           Precedence: env -> OPENCODE_TEMPLATE_REPO ->
+                           auto-detected from script/symlink location ->
+                           \$HOME/Projects/opencode-templates
   OPENCODE_TEMPLATE_REPO   Legacy alias for OKF_TEMPLATE_REPO
 
 Examples:
@@ -126,8 +178,13 @@ EOF
 
 # Verify that the template directory exists.
 check_template() {
-  [ -d "$TEMPLATE_DIR" ] || die "template not found at $TEMPLATE_DIR
-Set OKF_TEMPLATE_REPO (or legacy OPENCODE_TEMPLATE_REPO) or clone the template repository."
+  [ -n "$TEMPLATE_REPO" ] || die "template repository not found
+Set OKF_TEMPLATE_REPO=/path/to/opencode-templates (or legacy OPENCODE_TEMPLATE_REPO),
+or invoke init-okf through a symlink to <template-repo>/bin/init-okf for auto-detection."
+  [ -d "$TEMPLATE_DIR" ] || die "template repository not found at $TEMPLATE_DIR
+Set OKF_TEMPLATE_REPO=/path/to/opencode-templates (or legacy OPENCODE_TEMPLATE_REPO),
+clone it to ~/Projects/opencode-templates, or run init-okf via a symlink
+to <template-repo>/bin/init-okf so the repository is auto-detected."
 }
 
 # Verify that the template directory contains .md files (not an empty/corrupt repo).
@@ -186,20 +243,58 @@ EOF
 
 has_managed_block() {
   local file="$1"
-  [ -f "$file" ] && grep -q '^<!-- okf-bundle:start -->$' "$file" 2>/dev/null
+  [ -f "$file" ] && grep -qE '^<!-- okf-bundle:(start|end) -->$' "$file" 2>/dev/null
 }
 
-# Render an adapter file: preserve all existing light content, replace any
-# previous managed block, and append the new managed block.
+# Validate that managed markers are balanced. Returns non-zero if malformed.
+validate_managed_blocks() {
+  local file="$1"
+  awk -v s="$ADAPTER_START" -v e="$ADAPTER_END" '
+    $0 == s {
+      starts++
+      if (inb) { print "nested start marker" > "/dev/stderr"; exit 2 }
+      inb = 1
+      next
+    }
+    $0 == e {
+      ends++
+      if (!inb) { print "unmatched end marker" > "/dev/stderr"; exit 2 }
+      inb = 0
+      next
+    }
+    END {
+      if (inb) { print "missing end marker" > "/dev/stderr"; exit 2 }
+      if (starts != ends) exit 2
+    }
+  ' "$file"
+}
+
+# Extract user-owned content, dropping any managed block and the single
+# separator newline that render_managed_file added before the block.
+extract_user_content() {
+  local file="$1" out="$2"
+  validate_managed_blocks "$file" || return 2
+  awk -v s="$ADAPTER_START" -v e="$ADAPTER_END" '
+    $0 == s {
+      if (n > 0 && lines[n] == "") n--
+      skip = 1
+      next
+    }
+    $0 == e { skip = 0; next }
+    !skip { lines[++n] = $0 }
+    END { for (i = 1; i <= n; i++) print lines[i] }
+  ' "$file" > "$out"
+}
+
+# Render an adapter file: preserve existing user content, replace any
+# previous managed block, and append the new managed block. Idempotent and
+# byte-preserving for files that end with a newline.
 render_managed_file() {
   local file="$1" block="$2" out="$3"
-  : > "$out"
   if [ -f "$file" ]; then
-    awk '
-      /^<!-- okf-bundle:start -->$/ { skip = 1; next }
-      /^<!-- okf-bundle:end -->$/ { skip = 0; next }
-      !skip { print }
-    ' "$file" > "$out"
+    extract_user_content "$file" "$out" || return 2
+  else
+    : > "$out"
   fi
   if [ -s "$out" ]; then
     printf '\n' >> "$out"
@@ -207,52 +302,74 @@ render_managed_file() {
   printf '%s\n' "$block" >> "$out"
 }
 
-# Sync one managed adapter file. Returns 0 when the file changed, 1 when it
-# was already up to date.
+file_mode() {
+  local file="$1"
+  stat -f '%Lp' "$file" 2>/dev/null || stat -c '%a' "$file" 2>/dev/null || true
+}
+
+# Sync one managed adapter file. Returns 0 on success (changed or unchanged);
+# dies if the target cannot be written or a block is malformed.
 sync_managed_file() {
   local file="$1" block="$2" label="$3"
-  local tmp
-  tmp=$(mktemp "${TMPDIR:-/tmp}/okf-adapter.XXXXXX")
-  render_managed_file "$file" "$block" "$tmp"
+  local dir tmp mode
+  dir="${file%/*}"
+  tmp=$(mktemp "$dir/.okf-adapter.XXXXXX") || die "cannot write to $dir"
+  if ! render_managed_file "$file" "$block" "$tmp"; then
+    rm -f "$tmp"
+    die "malformed managed block in $file (expected matching start/end marker lines)"
+  fi
   if [ -f "$file" ] && cmp -s "$tmp" "$file"; then
     rm -f "$tmp"
-    return 1
+    return 0
   fi
-  cat "$tmp" > "$file"
-  rm -f "$tmp"
+  if [ -f "$file" ]; then
+    mode=$(file_mode "$file")
+  else
+    mode="644"
+  fi
+  [ -n "$mode" ] && chmod "$mode" "$tmp" 2>/dev/null || true
+  if ! mv -f "$tmp" "$file"; then
+    rm -f "$tmp"
+    die "failed to write $file"
+  fi
   info "updated adapter $label"
   ADAPTERS_CHANGED=$((ADAPTERS_CHANGED + 1))
   return 0
 }
 
 # Sync adapters. mode=all creates missing files and blocks; mode=existing only
-# refreshes files that already carry our managed block.
+# refreshes files that already carry our managed marker(s).
 sync_adapters() {
   local target="$1" mode="$2"
   ADAPTERS_CHANGED=0
   if [ "$mode" = "all" ] || has_managed_block "$target/AGENTS.md"; then
-    sync_managed_file "$target/AGENTS.md" "$(agents_adapter_block)" "AGENTS.md" || true
+    sync_managed_file "$target/AGENTS.md" "$(agents_adapter_block)" "AGENTS.md"
   fi
   if [ "$mode" = "all" ] || has_managed_block "$target/CLAUDE.md"; then
-    sync_managed_file "$target/CLAUDE.md" "$(claude_adapter_block)" "CLAUDE.md" || true
+    sync_managed_file "$target/CLAUDE.md" "$(claude_adapter_block)" "CLAUDE.md"
   fi
 }
 
 remove_managed_block() {
   local file="$1"
-  local tmp
-  tmp=$(mktemp "${TMPDIR:-/tmp}/okf-adapter.XXXXXX")
-  awk '
-    /^<!-- okf-bundle:start -->$/ { skip = 1; next }
-    /^<!-- okf-bundle:end -->$/ { skip = 0; next }
-    !skip { print }
-  ' "$file" > "$tmp"
-  if grep -q '[^[:space:]]' "$tmp"; then
-    cat "$tmp" > "$file"
-  else
-    rm -f "$file"
+  local dir tmp mode
+  dir="${file%/*}"
+  tmp=$(mktemp "$dir/.okf-adapter.XXXXXX") || die "cannot write to $dir"
+  if ! extract_user_content "$file" "$tmp"; then
+    rm -f "$tmp"
+    die "malformed managed block in $file (expected matching start/end marker lines)"
   fi
-  rm -f "$tmp"
+  if grep -q '[^[:space:]]' "$tmp"; then
+    mode=$(file_mode "$file")
+    [ -n "$mode" ] && chmod "$mode" "$tmp" 2>/dev/null || true
+    if ! mv -f "$tmp" "$file"; then
+      rm -f "$tmp"
+      die "failed to write $file"
+    fi
+  else
+    rm -f "$tmp"
+    rm -f "$file" || die "failed to remove $file"
+  fi
 }
 
 cmd_remove_adapters() {
@@ -275,13 +392,61 @@ cmd_remove_adapters() {
   fi
 }
 
+# Sync adapters only (used when --adapters is passed for an existing bundle).
+cmd_adapters_only() {
+  local target="$1"
+  sync_adapters "$target" all
+  ensure_local_exclude "$target"
+  if [ "$ADAPTERS_CHANGED" -eq 0 ]; then
+    info "adapters are up to date"
+  else
+    info "$ADAPTERS_CHANGED adapter file(s) updated"
+  fi
+}
+
+# Add <target>/.opencode/ to the local git exclude file if target is already
+# inside a git repository. If git is initialised later, print a clear hint.
+ensure_local_exclude() {
+  local target="$1" root prefix exclude pattern
+  command -v git >/dev/null 2>&1 || return 0
+  if ! root=$(git -C "$target" rev-parse --show-toplevel 2>/dev/null); then
+    warn "no git repository found at $target yet — after 'git init' run: init-okf --update $target (or add .opencode/ to .git/info/exclude)"
+    return 0
+  fi
+  prefix=$(git -C "$target" rev-parse --show-prefix 2>/dev/null || true)
+  pattern="${prefix}.opencode/"
+  exclude="$root/.git/info/exclude"
+  if [ -f "$exclude" ] && grep -Fqx -- "$pattern" "$exclude" 2>/dev/null; then
+    return 0
+  fi
+  if [ ! -d "$root/.git" ]; then
+    warn "cannot update git exclude at $exclude (not a standard .git directory); add '$pattern' manually"
+    return 0
+  fi
+  mkdir -p "$root/.git/info" 2>/dev/null || true
+  if [ ! -f "$exclude" ]; then
+    if ! : > "$exclude" 2>/dev/null; then
+      warn "cannot write $exclude — add '$pattern' manually"
+      return 0
+    fi
+  fi
+  if printf '%s\n' "$pattern" >> "$exclude" 2>/dev/null; then
+    info "ignored locally in git: $pattern"
+  else
+    warn "cannot write $exclude — add '$pattern' manually"
+  fi
+}
+
 # Show a diff for what an adapter file would look like. Returns 0 if it would
 # change, 1 otherwise.
 diff_managed_file() {
   local file="$1" block="$2" label="$3"
   local tmp
-  tmp=$(mktemp "${TMPDIR:-/tmp}/okf-adapter.XXXXXX")
-  render_managed_file "$file" "$block" "$tmp"
+  tmp=$(mktemp "${TMPDIR:-/tmp}/okf-adapter.XXXXXX") || die "cannot create temporary file"
+  if ! render_managed_file "$file" "$block" "$tmp"; then
+    rm -f "$tmp"
+    die "malformed managed block in $file (expected matching start/end marker lines)"
+  fi
   if [ -f "$file" ] && cmp -s "$tmp" "$file"; then
     rm -f "$tmp"
     return 1
@@ -315,33 +480,25 @@ extract_template_body() {
 # (including unknown/x- keys), and take the body from the template.
 merge_root_index() {
   local tpl="$1" dst="$2" out="$3"
-  local tmpbody tmpfm close okf_line
-  tmpbody=$(mktemp "${TMPDIR:-/tmp}/okf-index.XXXXXX")
-  extract_template_body "$tpl" "$tmpbody"
-
+  local close okf_line
   if [ -f "$dst" ] && [ "$(head -n 1 "$dst" 2>/dev/null)" = "---" ]; then
     close=$(awk 'NR > 1 && $0 == "---" { print NR; exit }' "$dst")
     if [ -n "$close" ]; then
-      tmpfm=$(mktemp "${TMPDIR:-/tmp}/okf-index.XXXXXX")
-      awk -v c="$close" 'NR > 1 && NR < c { print }' "$dst" > "$tmpfm"
-      if ! grep -q '^okf_version:' "$tmpfm"; then
-        okf_line=$(grep -m 1 '^okf_version:' "$tpl" || true)
-        [ -n "$okf_line" ] || okf_line='okf_version: "0.3"'
-        printf '%s\n' "$okf_line" >> "$tmpfm"
-      fi
       {
         printf '%s\n' '---'
-        cat "$tmpfm"
+        awk -v c="$close" 'NR > 1 && NR < c { print }' "$dst"
+        if ! awk -v c="$close" 'NR > 1 && NR < c && /^okf_version:/ { found = 1 } END { exit(found ? 0 : 1) }' "$dst"; then
+          okf_line=$(grep -m 1 '^okf_version:' "$tpl" || true)
+          [ -n "$okf_line" ] || okf_line='okf_version: "0.3"'
+          printf '%s\n' "$okf_line"
+        fi
         printf '%s\n' '---'
-        cat "$tmpbody"
+        awk 'NR == 1 && $0 == "---" { in_fm = 1; next } in_fm && $0 == "---" { in_fm = 0; next } !in_fm { print }' "$tpl"
       } > "$out"
-      rm -f "$tmpbody" "$tmpfm"
       return 0
     fi
   fi
-
   cp "$tpl" "$out"
-  rm -f "$tmpbody"
 }
 
 # ------------------------------------------------------------------------
@@ -384,6 +541,7 @@ cmd_install() {
   if [ "$adapters" = "yes" ]; then
     sync_adapters "$target" all
   fi
+  ensure_local_exclude "$target"
 
   info "done."
   echo
@@ -398,7 +556,7 @@ cmd_install() {
   fi
   if [ "$adapters" != "yes" ]; then
     echo "  Tip: other agents (Claude Code, Codex, Cursor, Copilot):"
-    echo "       init-okf --adapters <project-dir>  (see bin/instructions.md)"
+    echo "       init-okf --adapters <project-dir>  (safe for existing bundles: touches only root adapters; see bin/instructions.md)"
   fi
 }
 
@@ -414,28 +572,46 @@ cmd_update() {
   check_template_contents
   [ -d "$oc" ] || die "no .opencode/ in $target — run install first"
 
-  local updated=0
+  local updated=0 dirs_created=0
+  local f dir tmp mode rc
 
-  # For each template-owned file, compare with current bundle.
-  # If different, replace with fresh template version.
   for f in "${ALWAYS_OVERWRITE[@]}"; do
     [ -f "$TEMPLATE_DIR/$f" ] || continue
+    dir=$(dirname "$oc/$f")
     if [ "$f" = "index.md" ]; then
-      local tmp
-      tmp=$(mktemp "${TMPDIR:-/tmp}/okf-index.XXXXXX")
-      merge_root_index "$TEMPLATE_DIR/$f" "$oc/$f" "$tmp"
+      mkdir -p "$dir" || die "cannot create $dir"
+      tmp=$(mktemp "$dir/.okf-index.XXXXXX") || die "cannot write to $dir"
+      if ! merge_root_index "$TEMPLATE_DIR/$f" "$oc/$f" "$tmp"; then
+        rm -f "$tmp"
+        die "failed to merge $f"
+      fi
       if [ ! -f "$oc/$f" ] || ! cmp -s "$tmp" "$oc/$f" 2>/dev/null; then
-        mkdir -p "$(dirname "$oc/$f")"
-        cp "$tmp" "$oc/$f"
+        if [ -f "$oc/$f" ]; then mode=$(file_mode "$oc/$f"); else mode="644"; fi
+        [ -n "$mode" ] && chmod "$mode" "$tmp" 2>/dev/null || true
+        if ! mv -f "$tmp" "$oc/$f"; then
+          rm -f "$tmp"
+          die "failed to update $f"
+        fi
         info "updated $f"
         updated=$((updated + 1))
+      else
+        rm -f "$tmp"
       fi
-      rm -f "$tmp"
       continue
     fi
     if ! cmp -s "$TEMPLATE_DIR/$f" "$oc/$f" 2>/dev/null; then
-      mkdir -p "$(dirname "$oc/$f")"
-      cp "$TEMPLATE_DIR/$f" "$oc/$f"
+      mkdir -p "$dir" || die "cannot create $dir"
+      tmp=$(mktemp "$dir/.okf-file.XXXXXX") || die "cannot write to $dir"
+      if ! cp "$TEMPLATE_DIR/$f" "$tmp"; then
+        rm -f "$tmp"
+        die "failed to update $f"
+      fi
+      if [ -f "$oc/$f" ]; then mode=$(file_mode "$oc/$f"); else mode="644"; fi
+      [ -n "$mode" ] && chmod "$mode" "$tmp" 2>/dev/null || true
+      if ! mv -f "$tmp" "$oc/$f"; then
+        rm -f "$tmp"
+        die "failed to update $f"
+      fi
       info "updated $f"
       updated=$((updated + 1))
     fi
@@ -447,19 +623,42 @@ cmd_update() {
     sync_adapters "$target" existing
   fi
   updated=$((updated + ADAPTERS_CHANGED))
+  ensure_local_exclude "$target"
 
-  if [ "$updated" -eq 0 ]; then
-    info "nothing to update — bundle is at version $(read_template_version)"
-  else
-    write_version_file "$oc"
-    info "$updated file(s) updated"
-  fi
-
-  # Ensure all expected subdirectories exist (in case user deleted one manually)
   for d in "${EMPTY_DIRS[@]}"; do
     [ -z "$d" ] && continue
-    mkdir -p "$oc/$d"
+    if [ ! -d "$oc/$d" ]; then
+      mkdir -p "$oc/$d" || die "cannot create $oc/$d"
+      dirs_created=$((dirs_created + 1))
+    fi
   done
+
+  local src_ver inst_ver version_changed="no"
+  src_ver=$(read_template_version)
+  inst_ver=""
+  if [ -f "$oc/.template-version" ]; then
+    inst_ver=$(sed -n 's/^version:[[:space:]]*//p' "$oc/.template-version" | head -n 1)
+  fi
+  [ "$inst_ver" = "$src_ver" ] || version_changed="yes"
+
+  if [ "$updated" -eq 0 ] && [ "$version_changed" = "no" ]; then
+    if [ "$dirs_created" -gt 0 ]; then
+      info "nothing to update — created $dirs_created missing directory(ies)"
+    else
+      info "nothing to update — bundle is at version $src_ver"
+    fi
+  else
+    write_version_file "$oc"
+    if [ "$updated" -gt 0 ]; then
+      info "$updated file(s) updated"
+    elif [ "$version_changed" = "yes" ]; then
+      info "version metadata updated to $src_ver"
+    fi
+    if [ "$dirs_created" -gt 0 ]; then
+      info "created $dirs_created missing directory(ies)"
+    fi
+  fi
+  return 0
 }
 
 # Show differences between template files and installed bundle without changing anything.
@@ -520,6 +719,30 @@ cmd_diff() {
     fi
   fi
 
+  local src_ver inst_ver
+  src_ver=$(read_template_version)
+  inst_ver=""
+  if [ -f "$oc/.template-version" ]; then
+    inst_ver=$(sed -n 's/^version:[[:space:]]*//p' "$oc/.template-version" | head -n 1)
+  fi
+  if [ "$inst_ver" != "$src_ver" ]; then
+    echo
+    echo "=== .template-version ==="
+    echo "installed: ${inst_ver:-missing}"
+    echo "available: $src_ver"
+    found=$((found + 1))
+  fi
+
+  for d in "${EMPTY_DIRS[@]}"; do
+    [ -z "$d" ] && continue
+    if [ ! -d "$oc/$d" ]; then
+      echo
+      echo "=== $d/ ==="
+      echo "--- (directory would be created) ---"
+      found=$((found + 1))
+    fi
+  done
+
   if [ "$found" -eq 0 ]; then
     info "no differences"
   else
@@ -534,6 +757,7 @@ cmd_diff() {
 
 main() {
   local mode="install"
+  local mode_set="no"
   local analyze="no"
   local adapters="no"
   local remove_adapters="no"
@@ -545,25 +769,54 @@ main() {
       --analyze)        analyze="yes"; shift ;;
       --adapters)       adapters="yes"; shift ;;
       --remove-adapters) remove_adapters="yes"; shift ;;
-      --update)         mode="update"; shift ;;
-      --diff)           mode="diff"; shift ;;
-      --)               shift; break ;;
+      --update)         mode="update"; mode_set="yes"; shift ;;
+      --diff)           mode="diff"; mode_set="yes"; shift ;;
+      --)
+        shift
+        while [ $# -gt 0 ]; do
+          if [ -n "$target" ]; then
+            die "multiple target directories: $target and $1"
+          fi
+          target="$1"
+          shift
+        done
+        ;;
       -*)               die "unknown option: $1" ;;
-      *)                target="$1"; shift ;;
+      *)
+        if [ -n "$target" ]; then
+          die "multiple target directories: $target and $1"
+        fi
+        target="$1"
+        shift
+        ;;
     esac
   done
 
   [ -n "$target" ] || { usage; exit 1; }
+  while [ "$target" != "/" ] && [ "${target%/}" != "$target" ]; do
+    target="${target%/}"
+  done
+  [ "$target" != "/" ] || die "refusing to operate on filesystem root"
   [ -d "$target" ] || die "directory not found: $target"
-  if [ "$adapters" = "yes" ] && [ "$remove_adapters" = "yes" ]; then
-    die "--adapters and --remove-adapters cannot be combined"
-  fi
-
-  # Strip trailing slash if present
-  target="${target%/}"
 
   if [ "$remove_adapters" = "yes" ]; then
+    if [ "$adapters" = "yes" ] || [ "$mode_set" = "yes" ] || [ "$analyze" = "yes" ]; then
+      die "--remove-adapters cannot be combined with --adapters, --update, --diff, or --analyze"
+    fi
     cmd_remove_adapters "$target"
+    return
+  fi
+
+  if [ "$analyze" = "yes" ] && [ "$mode" != "install" ]; then
+    die "--analyze is only valid for install"
+  fi
+
+  # --adapters on an already installed bundle must NOT reinstall it.
+  if [ "$adapters" = "yes" ] && [ "$mode" = "install" ] && [ -d "$target/.opencode" ]; then
+    if [ "$analyze" = "yes" ]; then
+      die "--analyze cannot be combined with --adapters on an existing bundle"
+    fi
+    cmd_adapters_only "$target"
     return
   fi
 

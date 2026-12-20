@@ -10,7 +10,7 @@ tags: [worklog, log]
 # Work Log Template
 
 `WORK_LOG.md` is a chronological record of all work sessions. It lives in
-`.opencode/` and is **never committed**
+`.opencode/` and is local-only by default (`init-okf` adds `.opencode/` to `.git/info/exclude` when run inside a git repository)
 
 - Newest entries first
 - Grouped by date (ISO 8601: `YYYY-MM-DD`)
@@ -64,7 +64,7 @@ For trivial sessions (typo fix, one-line change), skip the table:
   - Significant decisions → [_decisions.md](_decisions.md)
   - Future tasks → [_backlog.md](_backlog.md)
   - Issue details → `issue/PROJECT_SUMMARY_<N>.md`
-- **Local only** `WORK_LOG.md` is never committed
+- **Local only** `WORK_LOG.md` is ignored by `.opencode/.gitignore` and local git exclude by default; commit only intentionally
 
 ## How to add a new entry
 

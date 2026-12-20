@@ -9,12 +9,12 @@ sources:
   - id: gilded-rose-kata
     resource: https://gildedrose.codecrafters.io/
     title: Gilded Rose Kata
-    author: codecrafters-team
+    author: team:codecrafters
     last_modified: 2026-01-01
   - id: xunit-patterns
     resource: https://xunitpatterns.com/
     title: xUnit Test Patterns
-    author: eric-evans
+    author: human:eric-evans
     last_modified: 2007-09-01
 ---
 

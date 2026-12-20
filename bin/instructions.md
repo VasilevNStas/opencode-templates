@@ -20,26 +20,26 @@ Cursor, Copilot и других AGENTS.md-совместимых инструм�
 
 ```bash
 # Клонируйте этот репозиторий куда-нибудь на диск (например):
-git clone https://github.com/VasilevNStas/opencode-templates ~/ai/opencode-templates
+git clone https://github.com/VasilevNStas/opencode-templates ~/Projects/opencode-templates
 
 # Создайте символическую ссылку в PATH (подставьте свой путь):
 mkdir -p ~/.local/bin
-ln -sf ~/ai/opencode-templates/bin/init-okf ~/.local/bin/init-okf
+ln -sf ~/Projects/opencode-templates/bin/init-okf ~/.local/bin/init-okf
 chmod +x ~/.local/bin/init-okf
 ```
 
 Legacy-алиас (необязательно, если нужны старые команды):
 
 ```bash
-ln -sf ~/ai/opencode-templates/bin/init-opencode ~/.local/bin/init-opencode
+ln -sf ~/Projects/opencode-templates/bin/init-opencode ~/.local/bin/init-opencode
 chmod +x ~/.local/bin/init-opencode
 ```
 
 ### Через копирование
 
 ```bash
-git clone https://github.com/VasilevNStas/opencode-templates ~/ai/opencode-templates
-cp ~/ai/opencode-templates/bin/init-okf ~/.local/bin/
+git clone https://github.com/VasilevNStas/opencode-templates ~/Projects/opencode-templates
+cp ~/Projects/opencode-templates/bin/init-okf ~/.local/bin/
 chmod +x ~/.local/bin/init-okf
 ```
 
@@ -61,9 +61,20 @@ init-okf --help
 | `OPENCODE_TEMPLATE_REPO` | Legacy-алиас для `OKF_TEMPLATE_REPO`                        |
 | `TMPDIR`                 | Каталог временных файлов для внутренних diff/merge операций |
 
-По умолчанию `TEMPLATE_REPO` равен `~/Projects/opencode-templates`. Скрипт
-**не определяет путь по своему расположению**; если клон лежит в другом месте,
-задайте переменную окружения.
+Порядок определения `TEMPLATE_REPO`:
+
+1. `OKF_TEMPLATE_REPO` — если задана;
+2. `OPENCODE_TEMPLATE_REPO` — legacy-алиас;
+3. автоопределение: если `init-okf` запущен через symlink (например,
+   `~/.local/bin/init-okf` → `<repo>/bin/init-okf`), скрипт разворачивает
+   symlink и находит корень репозитория шаблонов (где есть `template/` и
+   `VERSION`);
+4. fallback: `~/Projects/opencode-templates`.
+
+При обычной symlink-установке путь указывать не нужно — клон можно держать
+где угодно. Если скрипт **скопирован** (а не symlink) вне репозитория
+шаблонов, автоопределение не сработает: задайте `OKF_TEMPLATE_REPO` или
+клонируйте репозиторий в fallback-путь `~/Projects/opencode-templates`.
 
 Добавьте в `~/.zshrc`, `~/.bash_profile` или `~/.bashrc`:
 
@@ -74,7 +85,7 @@ export OKF_TEMPLATE_REPO=<путь_к_клону_opencode_templates>
 Например:
 
 ```bash
-export OKF_TEMPLATE_REPO=~/ai/opencode-templates
+export OKF_TEMPLATE_REPO=~/work/opencode-templates
 ```
 
 Или задайте разово:
@@ -84,8 +95,8 @@ OKF_TEMPLATE_REPO=~/work/opencode-templates \
   init-okf ~/Projects/my-app
 ```
 
-Если заданы обе переменные, используется `OKF_TEMPLATE_REPO`. Путь всегда
-фиксируется в `.opencode/.template-version`.
+Если заданы обе переменные, используется `OKF_TEMPLATE_REPO`. Путь
+фиксируется в `.opencode/.template-version` при установке/обновлении.
 
 ---
 
@@ -107,10 +118,20 @@ init-okf ~/Projects/my-app
    `archive/`;
 5. Записывает `.opencode/.template-version` (версия шаблона, дата установки,
    путь-источник);
-6. Выводит следующие шаги и подсказку про `--adapters`.
+6. Если цель уже внутри git-репозитория, добавляет `.opencode/` (или
+   `<prefix>.opencode/` для подкаталога) в локальный `.git/info/exclude`
+   (идемпотентно);
+7. Выводит следующие шаги и подсказку про `--adapters`.
 
-По умолчанию корень проекта **не изменяется**: создаётся только `.opencode/`.
-Это родной режим для OpenCode. Для других агентов добавьте `--adapters`.
+По умолчанию корень проекта **не изменяется**: создаётся только `.opencode/`
+(и строка в `.git/info/exclude`, если это git-репозиторий). Это родной режим
+для OpenCode. Для других агентов добавьте `--adapters`.
+
+Если запустить `init-okf --adapters <dir>` на проекте, где `.opencode/` уже
+есть, это **не** переустанавливает bundle и не создаёт бэкап: меняются только
+корневые адаптеры. Полная переустановка с бэкапом `.opencode.bak.<timestamp>`
+происходит только при обычном `init-okf <dir>` (без `--update`, `--diff` и
+`--adapters` на существующем bundle).
 
 ### 2. Установка с анализом (`--analyze`)
 
@@ -135,6 +156,7 @@ init-okf --update ~/Projects/my-app
 
 | Файл / директория                                                                                                                                                                                                                             | Поведение                             | Почему                                                                                              |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `.gitignore`                                                                                                                                                                                                                                  | обновляется                           | Локальные ignore-правила bundle                                                                     |
 | `AGENTS.md`                                                                                                                                                                                                                                   | обновляется                           | Точка входа и структура workflow                                                                    |
 | `index.md`                                                                                                                                                                                                                                    | обновляется с сохранением frontmatter | OKF v0.3 требует сохранять существующий frontmatter bundle-root `index.md`; тело берётся из шаблона |
 | `SPEC_REFERENCE.md`                                                                                                                                                                                                                           | обновляется                           | Выдержка из OKF v0.3                                                                                |
@@ -150,11 +172,20 @@ init-okf --update ~/Projects/my-app
 `pr/*`, `archive/*`, а также дополнительные файлы в `analysis/` и `runbooks/`),
 `--update` не трогает — их нет в `ALWAYS_OVERWRITE`.
 
+Дополнительные эффекты `--update`:
+
+- пересоздаёт отсутствующие пустые директории (`issue/`, `playbook/`, `pr/`,
+  `archive/`);
+- обновляет `.template-version`, если изменилось содержимое файлов или
+  `VERSION` (включая версионный бамп без изменений файлов);
+- добавляет `.opencode/` в `.git/info/exclude`, если проект уже git-репозиторий.
+
 Адаптеры:
 
 - без `--adapters` обновляются только уже существующие managed-блоки;
 - с `--adapters` создаются недостающие и обновляются существующие;
-- без `--adapters` новые корневые `AGENTS.md`/`CLAUDE.md` не создаются.
+- без `--adapters` новые корневые `AGENTS.md`/`CLAUDE.md` не создаются;
+- `--update --adapters` обновляет и bundle, и адаптеры.
 
 ### 4. Предпросмотр (`--diff`)
 
@@ -163,8 +194,9 @@ init-okf --diff ~/Projects/my-app
 ```
 
 Показывает unified diff для каждого файла, который изменился бы при
-обновлении, включая root `index.md` с учётом сохранения frontmatter и
-существующие adapter-блоки. Ничего не записывает.
+обновлении, включая root `index.md` с учётом сохранения frontmatter,
+существующие adapter-блоки, устаревший `.template-version` и отсутствующие
+пустые директории (которые создаст `--update`). Ничего не записывает.
 
 ### 5. Корневые адаптеры (`--adapters`)
 
@@ -173,15 +205,25 @@ init-okf --adapters ~/Projects/my-app
 init-okf --update --adapters ~/Projects/my-app
 ```
 
-Добавляет managed-блок в корневые `AGENTS.md` и `CLAUDE.md`:
+Если `.opencode/` ещё нет, `--adapters` сначала устанавливает bundle, затем
+добавляет адаптеры. Если `.opencode/` уже есть, меняются **только** адаптеры:
+bundle не переустанавливается и бэкап не создаётся. Для обновления bundle
+вместе с адаптерами используйте `--update --adapters`.
 
-- если файла нет — создаёт его;
+Флаг `--adapters`:
+
+- если файла нет — создаёт корневой `AGENTS.md`/`CLAUDE.md`;
 - если файл уже есть — **не перезаписывает** пользовательский текст, а
   дописывает managed-блок;
-- если managed-блок уже есть — заменяет только его содержимое;
-- маркеры блока: `<!-- okf-bundle:start -->` и `<!-- okf-bundle:end -->`.
+- если managed-блок уже есть — заменяет только его содержимое и остаётся
+  идемпотентным (повторный запуск ничего не меняет);
+- маркеры блока: `<!-- okf-bundle:start -->` и `<!-- okf-bundle:end -->`;
+- повреждённый block (например, без закрывающего маркера) даёт ошибку и
+  ненулевой код возврата; файл не изменяется.
 
-Содержимое `AGENTS.md` (для Codex, Copilot, Cursor/Grok, OpenCode и других):
+Содержимое `AGENTS.md` (для Codex, Copilot, Cursor/Grok и других
+AGENTS.md-совместимых инструментов; OpenCode читает `.opencode/AGENTS.md`
+сам, адаптер ему не нужен):
 
 ```markdown
 <!-- okf-bundle:start -->
@@ -212,7 +254,12 @@ init-okf --remove-adapters ~/Projects/my-app
 
 Удаляет только содержимое между маркерами `okf-bundle:start/end` из
 `AGENTS.md` и `CLAUDE.md`. Если после удаления в файле не осталось
-непустого содержимого — файл удаляется. Пользовательский текст сохраняется.
+непустого содержимого — файл удаляется. Пользовательский текст сохраняется
+(для файлов с завершающим переводом строки — байт-в-байт). Флаг
+самостоятельный: его нельзя комбинировать с `--adapters`, `--update`,
+`--diff`, `--analyze`. Повреждённый managed-блок не удаляется — команда
+завершается ошибкой и не трогает файл. `--analyze` допустим только для
+установки.
 
 ---
 
@@ -240,6 +287,29 @@ init-okf --remove-adapters ~/Projects/my-app
   удаляется только наш managed-блок.
 - При миграции со старой версии bundle автоматическая миграция не выполняется. Старые проекты можно оставить как есть, а новые начинать с v0.3.
 
+## Локальное исключение `.opencode/` из git
+
+При установке, обновлении и добавлении адаптеров `init-okf` проверяет,
+находится ли целевой каталог в git-репозитории. Если да — строка
+`.opencode/` (или `<prefix>.opencode/` для подкаталога) добавляется в
+`.git/info/exclude`; повторный запуск не дублирует строку.
+
+Если вы сначала выполнили `init-okf`, а `git init` — позже, каталога `.git/`
+в момент установки ещё нет. После `git init`:
+
+```bash
+init-okf --update <project-dir>   # или добавьте .opencode/ вручную:
+printf '.opencode/\n' >> .git/info/exclude
+```
+
+`.opencode/.gitignore` — локальные ignore-правила bundle (`WORK_LOG.md`,
+`.template-version`, `archive/`, `tmp/`, дополнительные файлы analysis); сам
+каталог `.opencode/` он не исключает. Если вы намеренно хотите коммитить
+bundle, удалите строку из `.git/info/exclude` и добавляйте файлы явно; для
+командного решения добавьте `.opencode/` в проектный `.gitignore`.
+
+---
+
 ---
 
 ## Структура установленных файлов
@@ -248,8 +318,10 @@ init-okf --remove-adapters ~/Projects/my-app
 
 ```text
 my-app/.opencode/
+├── .gitignore                ← Локальные ignore-правила bundle
+├── .template-version         ← Версия установленного шаблона
 ├── AGENTS.md                 ← Главная точка входа (concept)
-├── WORK_LOG.md               ← История рабочих сессий (user-owned)
+├── WORK_LOG.md               ← История рабочих сессий (seed из шаблона, user-owned)
 ├── index.md                  ← OKF-метаданные bundle + оглавление (root frontmatter `okf_version: "0.3"`)
 ├── log.md                    ← OKF-лог (без frontmatter, `## YYYY-MM-DD`, user-owned)
 ├── SPEC_REFERENCE.md         ← Выдержка из OKF v0.3
@@ -286,6 +358,25 @@ my-app/.opencode/
 
 ---
 
+## Проверка bundle (валидатор)
+
+В репозитории есть опциональный валидатор `bin/validate-okf` (Ruby stdlib,
+без гемов):
+
+```bash
+~/Projects/opencode-templates/bin/validate-okf template --strict
+~/Projects/opencode-templates/bin/validate-okf .opencode --strict
+```
+
+Проверяет frontmatter как YAML mapping, дубликаты ключей, reserved-файлы
+(`index.md`, `log.md`), `type`/`status`, RFC 3339 timestamps,
+`generated`/`verified`, `sources[].resource` и actor-конвенции, `x-` ключи и
+базовые правила `Attested Computation`. Код возврата `1` при ошибках; с
+`--strict` warnings тоже считаются ошибками. Валидатор не заменяет
+каноническую спеку и не проверяет ссылки на существование.
+
+---
+
 ## OKF v0.3: что важно знать о файлах
 
 - **Concept document** — это `.md` с frontmatter и непустым `type`.
@@ -308,8 +399,8 @@ my-app/.opencode/
   Markdown-footnotes (`[^label]`) для per-claim атрибуции.
 - **Extension keys:** свои ключи называйте `x-<producer>-<name>` на любом
   уровне. Мы используем `x-okf-bundle-*` (`x-okf-bundle-state`,
-  `x-okf-bundle-severity`, `x-okf-bundle-issue`, `x-okf-bundle-last-tested`,
-  `x-okf-bundle-incident-date`). Будущие версии OKF никогда не занимают
+  `x-okf-bundle-severity`, `x-okf-bundle-issue`,
+  `x-okf-bundle-last-tested`). Будущие версии OKF никогда не занимают
   префикс `x-`.
 - **Пути:** bare-path (`_setup.md`, `./sub/file.md`) резолвится от директории
   содержащего файла; leading `/` — от bundle root; `https:` — абсолютный URL.
@@ -347,14 +438,27 @@ init-okf .
 init-okf --adapters .
 ```
 
-### Проект с уже установленным bundle
+### Существующий проект без bundle
 
 ```bash
 init-okf --analyze .
 ```
 
-Установит свежие шаблоны (с бэкапом старого `.opencode/`) и даст агенту
-подсказку проанализировать проект.
+Установит шаблон и даст агенту подсказку проанализировать проект.
+
+### Проект с уже установленным bundle
+
+```bash
+# Обновить bundle по текущему шаблону
+init-okf --update .
+
+# Или переустановить с нуля (с бэкапом старого .opencode/)
+init-okf --analyze .
+```
+
+Обычный `init-okf .` при существующем `.opencode/` создаёт бэкап
+`.opencode.bak.<timestamp>` и разворачивает свежий шаблон; для безопасного
+обновления используйте `--update`.
 
 ### Шаблон обновили
 
@@ -383,9 +487,24 @@ init-okf --remove-adapters .
 ```bash
 # Пересоздайте symlink (подставьте свой путь к клону):
 rm -f ~/.local/bin/init-okf
-ln -sf ~/ai/opencode-templates/bin/init-okf ~/.local/bin/init-okf
+ln -sf ~/Projects/opencode-templates/bin/init-okf ~/.local/bin/init-okf
 chmod +x ~/.local/bin/init-okf
 ```
+
+---
+
+## Ограничения комбинаций флагов
+
+- `--remove-adapters` — самостоятельный флаг: не комбинируется с `--adapters`,
+  `--update`, `--diff`, `--analyze`.
+- `--adapters` + `--remove-adapters` — ошибка.
+- `--analyze` допустим только для установки (не с `--update`/`--diff` и не с
+  `--adapters` на существующем bundle).
+- `--update` и `--diff` взаимоисключаемы.
+- `--` завершает список опций; после него допускается один путь-цель.
+- Несколько путей-целей — ошибка; путь `/` (корень ФС) запрещён.
+- `--update --adapters <dir>` обновляет bundle и адаптеры; `--update` без
+  флага обновляет только уже существующие adapter-блоки.
 
 ---
 
@@ -398,7 +517,7 @@ chmod +x ~/.local/bin/init-okf
 не перезаписываются. При изменении template-owned файла учитывайте, что его
 локальные правки будут потеряны при `--update`; если нужно сохранить
 кастомизацию — скопируйте файл под другим именем (например,
-`_codestyle.local.md`) или добавьте его в список NEVER в скрипте.
+`_codestyle.local.md`) или добавьте его в список `NEVER_OVERWRITE` в скрипте.
 
 ### Q: Что если я случайно удалил `.opencode/`?
 
@@ -425,28 +544,32 @@ cat .opencode/.template-version
 # source: <path-to-template-repo>
 ```
 
-Сравните `version` с содержимым `$OKF_TEMPLATE_REPO/VERSION` (или
-унаследованного `$OPENCODE_TEMPLATE_REPO/VERSION`). Если они отличаются:
+Сравните `version` с `VERSION` в репозитории шаблонов (путь к нему указан
+в поле `source` файла `.template-version`). Если они отличаются:
 
 ```bash
 init-okf --update .
 ```
 
+`--update` обновит `.template-version`, даже если больше ни один файл не
+изменился (version-only bump). `--diff` также покажет устаревший
+`.template-version` отдельной секцией.
+
 ### Q: В чём разница между установкой, обновлением и diff?
 
-| Команда   | Что делает                                                                                       | Что трогает                                         | Когда использовать             |
-| --------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------ |
-| `install` | Полная замена bundle с бэкапом старого `.opencode/`                                              | Все файлы                                           | Первый запуск / переустановка  |
-| `update`  | Обновляет изменившиеся template-owned файлы; сохраняет root-index frontmatter и user-owned файлы | ALWAYS_OVERWRITE (23 файла) + существующие адаптеры | После изменений в шаблоне      |
-| `diff`    | Показывает изменения без записи                                                                  | ничего                                              | Предпросмотр перед обновлением |
+| Команда   | Что делает                                                                                                                                                         | Что трогает                                         | Когда использовать             |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------ |
+| `install` | Полная замена bundle с бэкапом старого `.opencode/`                                                                                                                | Все файлы                                           | Первый запуск / переустановка  |
+| `update`  | Обновляет изменившиеся template-owned файлы; сохраняет root-index frontmatter и user-owned файлы; синхронизирует версию, существующие адаптеры и пустые директории | ALWAYS_OVERWRITE (24 файла) + существующие адаптеры | После изменений в шаблоне      |
+| `diff`    | Показывает изменения без записи                                                                                                                                    | ничего                                              | Предпросмотр перед обновлением |
 
 ### Q: Почему `--update` пропускает некоторые файлы?
 
 `WORK_LOG.md`, `_backlog.md`, `_concepts.md`, `_decisions.md`, `log.md`
 накапливают пользовательские данные: историю сессий, решения, задачи и
 хронологию. Их перезапись стёрла бы накопленный контекст. Template-owned
-файлы (например, `AGENTS.md`, `_templates.md`, `_setup.md`) служат
-структурными направляющими — их актуальность важнее локальных правок.
+файлы (например, `.gitignore`, `AGENTS.md`, `_templates.md`, `_setup.md`)
+служат структурными направляющими — их актуальность важнее локальных правок.
 
 Отдельно: root `index.md` — template-owned, но его **frontmatter сохраняется**
 при `--update` (OKF v0.3 требует сохранять существующий frontmatter при
@@ -454,9 +577,9 @@ init-okf --update .
 
 ### Q: Как работает ленивая загрузка?
 
-При старте сессии агент читает `AGENTS.md` (~70 строк). В нём таблица
+При старте сессии агент читает `AGENTS.md` (~95 строк). В нём таблица
 «тема → файл». Агент загружает только нужные для текущей задачи файлы, а не
-все 25+ сразу. Например:
+все файлы шаблона сразу. Например:
 
 - падающий тест → `_testing.md` + `_ci.md`;
 - новая среда разработки → `_setup.md` + `_commands.md`;
@@ -479,13 +602,15 @@ managed-блок.
 С `--adapters` существующий файл не перезаписывается: managed-блок
 дописывается в конец, а при повторном запуске заменяется только он.
 `--remove-adapters` удаляет только этот блок. Без `--adapters` скрипт вообще
-не трогает корневые файлы.
+не трогает корневые файлы. На существующем `.opencode/` команда
+`init-okf --adapters .` меняет только адаптеры; чтобы одновременно обновить
+bundle, используйте `init-okf --update --adapters .`.
 
 ### Q: Можно ли использовать шаблон без OpenCode, только с Claude Code/Codex?
 
-Да. `init-okf --adapters .` создаст `.opencode/` и корневые адаптеры.
-OpenCode при этом не нужен: bundle — обычные Markdown-файлы с OKF v0.3
-frontmatter, которые читает любой агент.
+Да. `init-okf --adapters .` создаст `.opencode/` (если его ещё нет) и
+корневые адаптеры. OpenCode при этом не нужен: bundle — обычные
+Markdown-файлы с OKF v0.3 frontmatter, которые читает любой агент.
 
 ### Q: Что с проектами, установленными на старой версии шаблона?
 
